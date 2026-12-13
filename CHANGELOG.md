@@ -2,6 +2,16 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.7.0 (2026-12-13)
+The keyboard steps through the equipment wheel at merchants, the blacksmith, the Mystic and the stash too.
+
+- **Keyboard at merchants, the blacksmith, the Mystic and the stash:** the stick keys now step through the wheel of
+  item slots there the same way as in the inventory: Right / Left = the next slot clockwise / counterclockwise,
+  Up / Down = the slot across. Inside an item list they scroll the list as before. Controls > "Keyboard steps
+  through equipment wheel" turns it on or off for all of them. (#60)
+
+- Also has everything in v1.6.1 below.
+
 ## v1.6.1 (2026-12-13)
 Looks from promotions and DLC stay on with Unlock All Cosmetics.
 

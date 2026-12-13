@@ -1221,21 +1221,48 @@ static void key_stick(KeyStick *k, int keys, bool menu, float menu_speed, int32_
 static bool d3_guest_ptr(uint64_t p) {
     return !(p & 7) && ((p >= ALIAS_BASE && p < ALIAS_BASE + ALIAS_SIZE) || (p >= HEAP_BASE && p < HEAP_BASE + HEAP_MAX));
 }
+// The other inventory-style screens (GitHub #60: merchant 0x186dc38, Mystic 0x17e6218, blacksmith 0x187ac70, stash
+// 0x187c068; the jeweler 0x187c060 has no wheel) are screens of the same base class with the same ring at +0xd0 (their
+// pointers: the inventory input dispatcher main+0x1f6810's list); a screen counts only while it is open and its ring
+// is set up, has the focus and follows the stick, as for the hero tab (an open item list turns the focus off, so the
+// keys scroll it as before). D3_LOG_KEY_WHEEL=1 also logs each screen's state as it changes (laptop runs i60_*).
+static const uint32_t k_wheel_screens[] = {0x186dbe8, 0x17e6308, 0x186dc38, 0x17e55e8, 0x17e5c70,
+                                           0x17e5d90, 0x17e6218, 0x187ac70, 0x187c060, 0x187c068};
+static const char *const k_wheel_names[] = {"hero tab", "follower tab", "merchant", "screen 17e55e8", "screen 17e5c70",
+                                            "screen 17e5d90", "Mystic", "blacksmith", "jeweler (no wheel)", "stash"};
+enum { WHEEL_SCREENS = sizeof k_wheel_screens / sizeof k_wheel_screens[0] };
 static uint64_t d3_wheel_ring(int *which) {
     extern Module g_modules[4];
     extern int g_nmodules;
-    static const uint32_t screens[2] = {0x186dbe8, 0x17e6308};  // (hero tab, follower tab)
-    if (!game_is_d3() || g_nmodules < 1 || g_modules[0].size <= 0x186dbe8) return 0;
-    for (int i = 0; i < 2; i++) {
-        uint64_t s = *(volatile uint64_t *)(uintptr_t)(g_modules[0].base + screens[i]);
-        if (!d3_guest_ptr(s) || !*(volatile uint32_t *)(uintptr_t)(s + 0x18)) continue;
+    if (!game_is_d3() || g_nmodules < 1 || g_modules[0].size <= 0x187c070) return 0;
+    static int log_on = -1;
+    if (log_on < 0) log_on = getenv("D3_LOG_KEY_WHEEL") != NULL;
+    uint64_t found = 0;
+    char st[WHEEL_SCREENS * 24];
+    int o = 0;
+    for (int i = 0; i < WHEEL_SCREENS; i++) {
+        uint64_t s = *(volatile uint64_t *)(uintptr_t)(g_modules[0].base + k_wheel_screens[i]);
+        bool open = d3_guest_ptr(s) && *(volatile uint32_t *)(uintptr_t)(s + 0x18);
+        if (!open) continue;
         uint64_t ring = s + 0xd0, list = *(volatile uint64_t *)(uintptr_t)ring, n = *(volatile uint64_t *)(uintptr_t)(ring + 8);
-        if (*(volatile uint32_t *)(uintptr_t)(ring + 0x2c) != 1 || !(*(volatile uint8_t *)(uintptr_t)(ring + 0x30) & 1)) continue;
-        if (n < 2 || n > 32 || !d3_guest_ptr(list)) continue;
+        uint32_t focus = *(volatile uint32_t *)(uintptr_t)(ring + 0x2c);
+        uint8_t stick = *(volatile uint8_t *)(uintptr_t)(ring + 0x30);
+        if (log_on && o < (int)sizeof st - 24)
+            o += snprintf(st + o, sizeof st - o, " %d:n%u/f%u/s%u", i, (unsigned)(n < 99 ? n : 99), focus, stick & 1);
+        if (found || focus != 1 || !(stick & 1) || n < 2 || n > 32 || !d3_guest_ptr(list)) continue;
         if (which) *which = i;
-        return ring;
+        found = ring;
     }
-    return 0;
+    if (log_on) {
+        static char last[sizeof st];
+        st[o] = 0;
+        if (strcmp(st, last)) {
+            extern uint64_t renderer_present_count(void);
+            LOG("[keywheel] frame %llu: open screens:%s\n", (unsigned long long)renderer_present_count(), o ? st : " none");
+            memcpy(last, st, sizeof last);
+        }
+    }
+    return found;
 }
 static float wheel_angle(uint64_t ring, int i) {
     return *(volatile float *)(uintptr_t)(*(volatile uint64_t *)(uintptr_t)ring + (uint64_t)i * 16);
@@ -1261,7 +1288,7 @@ static bool d3_wheel_keys(int l, int32_t *lx, int32_t *ly) {
     int which = -1;
     uint64_t ring = g_settings.key_wheel_steps ? d3_wheel_ring(&which) : 0;
     if (log_on && which != last_which) LOG("[keywheel] frame %llu: wheel %s\n", (unsigned long long)f,
-                                           which == 0 ? "hero tab" : which == 1 ? "follower tab" : "off");
+                                           which >= 0 && which < WHEEL_SCREENS ? k_wheel_names[which] : "off");
     if (log_on && ring && (which != last_which || (int64_t)*(volatile uint64_t *)(uintptr_t)(ring + 8) != last_n)) {
         int n = (int)*(volatile uint64_t *)(uintptr_t)(ring + 8);
         char buf[512];
