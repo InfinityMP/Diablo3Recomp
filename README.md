@@ -23,7 +23,12 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.6.0 (2026-12-10)
+## What's new in v1.6.1 (2026-12-13)
+- Fixed: with Unlock All Cosmetics, looks from promotions and DLC you don't have (e.g. the Wanderer's Cowl) no
+  longer vanish from your items after quitting. (#59)
+- (v1.6.0) Everything below.
+
+### v1.6.0 (2026-12-10)
 - Cheats > Damage Multiplier (x2 ... x10,000): monsters take more damage from you, your pets and followers. (#58)
 - (v1.5.2) Everything below.
 

@@ -61,6 +61,10 @@ MOD_ENTRIES = [
     0x0bb450,  # FloatingDamageNumbersDraw (Text size: damage numbers keep the game's size)
     0x0bb630,  # FloatingTextDraw (Text size: floating world text keeps the game's size)
     0x389d40,  # Console::RingWrapper::UpdateInput (Controls > Mouse: pointing at a ring's slot picks it; hle/d3_mouse.c)
+    0x4ace00,  # sModifyItemIfUnlicensed (ConsoleUpdateBonusItems' license revoke: item / look / dye; GitHub #59)
+    0x4acd30,  # sDeleteUnlicensedItemsCB (the same, per inventory square; GitHub #59)
+    0x4acf80,  # sRemoveUnlicensedTransmogCB (the revoke's look reset on granted transmogs; GitHub #59)
+    0x4acb90,  # sDeleteUnlicensedCosmetic (the revoke's wings / pets / pennants / frames; GitHub #59)
 ]
 # Instruction variants, switched at run time (d3_mods_word: 0 = the game's own instruction): main offset ->
 # (the original word, checked by gen.py; [the variant word]) or [(a number, C written by hand)]. d3_mods.c k_sites has

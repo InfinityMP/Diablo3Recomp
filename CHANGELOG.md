@@ -2,6 +2,18 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.6.1 (2026-12-13)
+Looks from promotions and DLC stay on with Unlock All Cosmetics.
+
+- **Fixed: a look like the Wanderer's Cowl vanished from your item after quitting.** Without the matching DLC or
+  promotion installed, the game takes back those packs' items, looks, wings and pets every time a hero is loaded
+  (the BlizzConline Wanderer set, the Prime Evil Collection, the D2R / D4 pre-order items). Unlock All Cosmetics
+  learned them again each start, but a look you had put on an item was already gone. With Cheats > Unlock All
+  Cosmetics on, the game no longer takes anything back. Without the cheat nothing changes. (#59)
+
+- After updating, the first start builds the game code again, once (only the changed part: quick).
+- Also has everything in v1.6.0 below.
+
 ## v1.6.0 (2026-12-10)
 Damage Multiplier.
 

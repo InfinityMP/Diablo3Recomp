@@ -518,6 +518,53 @@ void d3_mods_damage(Cpu *c) {
                 mine ? "player team: kept" : "multiplied", sum, mine ? sum : sum * (float)g_dmg);
     }
 }
+// D3_TEST_LOOK=<slot>[:<look GBID, hex>] (a test, GitHub #59): when a world is set up, log the look (TRANSMOG_GBID,
+// attribute 427) of the first hero's item in that equipment slot (1 head, 2 chest...) and, with a GBID, put that look on
+// it. With D3_TEST_QUIT_AT the game saves on quit, so the next run shows whether the saved look came back.
+// D3_TEST_LOOK=all: every equipped item's look and preview look (TRANSMOG_GBID_TEMP_OVERRIDE, 428: the Mystic's preview,
+// never saved), also right before the test quit's save (quit_save_pump).
+enum { F_INV_ITEM_IN_SLOT = 0x488530, A_TRANSMOG_GBID = 427, A_TRANSMOG_TEMP = 428 };
+static void test_look_all(Cpu *c, const char *when) {
+    uint64_t pl = gcall3(c, F_PLFIRST, 0, 0, 0);
+    if (!pl) return;
+    static uint32_t loc[4];
+    for (int slot = 1; slot <= 13; slot++) {
+        loc[0] = LD32(pl + 4), loc[1] = (uint32_t)slot, loc[2] = loc[3] = 0;
+        uint32_t item = (uint32_t)gcall3(c, F_INV_ITEM_IN_SLOT, (uint64_t)(uintptr_t)loc, 0, 0);
+        uint64_t iacd = item == 0xffffffffu ? 0 : gcall3(c, F_ACDGET, item, 0, 0);
+        if (!iacd) continue;
+        LOG("[looktest] %s: slot %d item GBID %#x: look %#x, preview look %#x\n", when, slot, LD32(iacd + 0x3c),
+            (uint32_t)gcall3(c, F_ATTRGETI, iacd, A_TRANSMOG_GBID | 0xfffff000u, 0),
+            (uint32_t)gcall3(c, F_ATTRGETI, iacd, A_TRANSMOG_TEMP | 0xfffff000u, 0));
+    }
+}
+static void test_look(Cpu *c) {
+    const char *e = getenv("D3_TEST_LOOK");
+    if (!strcmp(e, "all")) { test_look_all(c, "world set up"); return; }
+    int slot = atoi(e);
+    const char *colon = strchr(e, ':');
+    uint32_t want = colon ? (uint32_t)strtoul(colon + 1, NULL, 16) : 0xffffffffu;
+    uint64_t pl = gcall3(c, F_PLFIRST, 0, 0, 0);
+    if (!pl) return;
+    static uint32_t loc[4];  // InventoryLocation {container ACDID, slot, x, y}
+    loc[0] = LD32(pl + 4), loc[1] = (uint32_t)slot, loc[2] = loc[3] = 0;
+    uint32_t item = (uint32_t)gcall3(c, F_INV_ITEM_IN_SLOT, (uint64_t)(uintptr_t)loc, 0, 0);
+    uint64_t iacd = item == 0xffffffffu ? 0 : gcall3(c, F_ACDGET, item, 0, 0);
+    if (!iacd) { LOG("[looktest] slot %d: no item\n", slot); return; }
+    uint32_t key = A_TRANSMOG_GBID | 0xfffff000u, before = (uint32_t)gcall3(c, F_ATTRGETI, iacd, key, 0);
+    if (colon) gcall3(c, F_ATTRSETI, iacd, key, want);
+    LOG("[looktest] slot %d item %#x (GBID %#x): look %#x%s\n", slot, item, LD32(iacd + 0x3c), before,
+        colon ? (want == (uint32_t)gcall3(c, F_ATTRGETI, iacd, key, 0) ? " -> set" : " -> set FAILED") : "");
+    uint32_t look = colon ? want : before;
+    if (look != 0xffffffffu) {  // (the load's own check of a saved look, and its transmog slot raw / as our hooks answer)
+        t_tmog_raw = true;
+        int32_t raw = (int32_t)gcall3(c, F_TMOG_SLOT, look, 0, 0);
+        t_tmog_raw = false;
+        int32_t cooked = (int32_t)gcall3(c, F_TMOG_SLOT, look, 0, 0);
+        uint32_t cu = (uint32_t)gcall3(c, 0x6a2180 /* ItemCrafting_CanUnlockTransmog */, look, 0, 0) & 1;
+        LOG("[looktest] look %#x: kept at load %u, transmog slot %d (raw %d)\n", look, cu, cooked, raw);
+    }
+}
 // D3_TMOG_SCAN=1 (a test): every item of the game's balance data whose look has a transmog group but that
 // ItemCrafting_CanUnlockTransmog(GBID, NULL, FALSE) (main+0x6a2180) refuses - the check ItemGenerateCommon makes when a
 // saved item is loaded (main+0x50150c): such a look is dropped from the item at the next start (GitHub #59)
@@ -779,7 +826,7 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
         if (getenv("D3_TEST_RIFT_CLOSE")) g_test_thread = kernel_current_thread_id();  // (the server side: rift_close_test)
         if (getenv("D3_TEST_TOUR")) g_tour_thread = kernel_current_thread_id();  // (the server side: tour_step)
         if (!(g_cheats & (D3C_GOD | D3C_DBGFLAGS | D3C_COSMETICS)) && !g_stash && !g_settings.d3_amiibo &&
-            !getenv("D3_TMOG_SCAN")) return 0;
+            !getenv("D3_TMOG_SCAN") && !getenv("D3_TEST_LOOK")) return 0;
         call_orig(c, addr);
         if (gcall3(c, F_SRVLOCAL, 0, 0, 0) & 1 && !(gcall3(c, F_STARTUP, 0, 0, 0) & 1)) {
             if (getenv("D3_TMOG_SCAN")) {
@@ -804,6 +851,7 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
                     if (g_settings.d3_amiibo) amiibo_portal_give(c, id);
                 }
             }
+            if (getenv("D3_TEST_LOOK")) test_look(c);
             static int n;
             if (n++ < 4)
                 LOG("[d3mods] world set up:%s%s (%s game)\n", g_cheats & D3C_GOD ? " god mode" : "",
@@ -995,6 +1043,29 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
                 LOG("[d3mods] transmog group of item %#x: %d%s%s\n", gbid, slot, to != slot ? " -> 3 (any hand look)" : "",
                     in_list ? " (Mystic's look list)" : "");
         }
+        return 1;
+    }
+    // (GitHub #59) the console license revoke: ConsoleUpdateBonusItems (main+0x4abb90) runs when a hero is loaded; for
+    // every "revokable" license the account lacks (BlizzConline promo 26, Prime Evil Collection 27, D2R / D4 preorder
+    // 28 / 29 - offline nobody has them unless that DLC is installed) it deletes that pack's items, resets every item's
+    // look and dye that matches them, and forgets the looks / cosmetics. With Unlock All Cosmetics those looks are
+    // learned again each start, but a look put on an item (e.g. the BlizzConline Wanderer's Cowl) was gone. With the
+    // cheat on these four helpers do nothing: no items deleted, no looks or cosmetics taken back. Without it the game
+    // decides as before. The license list itself (main+0x73760) is left alone: no DLC items are handed out.
+    case 0x70004ace00ull:   // sModifyItemIfUnlicensed(item ACD *, GBID) -> TRUE when it deleted the item
+    case 0x70004acd30ull:   // sDeleteUnlicensedItemsCB(ACDID, slot, GBID)
+    case 0x70004acf80ull:   // sRemoveUnlicensedTransmogCB(ACDID, slot, GBID of a granted look)
+    case 0x70004acb90ull: { // sDeleteUnlicensedCosmetic(Player &, ACD &, GBID)
+        if (!cheat(D3C_COSMETICS) || getenv("D3_NO_LICENSE_KEEP")) return 0;  // (test: the game's revoke, as before)
+        if (getenv("D3_MODS_LOG")) {
+            static int n;
+            uint32_t gbid = (uint32_t)(addr == 0x70004acb90ull ? c->x[2] : addr == 0x70004ace00ull ? c->x[1] : c->x[2]);
+            if (n++ < 40)
+                LOG("[d3mods] license revoke skipped (Unlock All Cosmetics): %s, item %#x\n",
+                    addr == 0x70004ace00ull ? "item / look / dye" : addr == 0x70004acd30ull ? "inventory square"
+                    : addr == 0x70004acf80ull ? "granted look" : "cosmetic", gbid);
+        }
+        c->x[0] = 0;  // (sModifyItemIfUnlicensed: "not deleted"; the others return nothing)
         return 1;
     }
     case 0x70006a5580ull: {  // "can this item take this look" (item ACD *, look GBID, player, must be unlocked, ?): after
@@ -2299,6 +2370,10 @@ static void quit_save_pump(Cpu *c) {
     if (atomic_load(&g_quit_save) != 1) return;
     static Cpu saved;
     saved = *c;
+    if (getenv("D3_TEST_LOOK") && !strcmp(getenv("D3_TEST_LOOK"), "all")) {  // (GitHub #59 test: what gets saved)
+        test_look_all(c, "before the quit save");
+        *c = saved;
+    }
     for (uint32_t i = 0; i < 4; i++)  // (the local players; main+0x520360: the player with that index, or none)
         if (gcall3(c, F_PLAYER_BY_INDEX, i, 0, 0)) gcall3(c, F_SAVE_PLAYER, i, SAVE_ON_QUIT, 0);
     *c = saved;
