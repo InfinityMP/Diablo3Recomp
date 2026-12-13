@@ -242,8 +242,13 @@ int d3_menu_open(void) {  // (also the prompt atlas's labels: nvn/texpatch.c, vu
     // the hero can act on (hidden test 2026-11-28: on with each such A press, off at its release, world not dimmed):
     // the shoulders then took the menus' layout and a skill on R1 moved to L2 mid-fight (GitHub #23). So it only counts
     // with the world dimmed too, where the word alone already says so.
+    // (GitHub #61) In play the word is white, but not always 0xfeffffff: a level-1 hero in Act I's first areas has
+    // 0xffffffff, and only for ~6 s after a potion 0xfeffffff (laptop runs i61_reborn2 / i61_potion). The exact test
+    // took play there for a menu: the mouse's left click was A ("Menus only" too), the keyboard stick turned at the
+    // menus' slow speed. So any near-white word (each colour >= 0xf0, alpha not looked at) counts as not dimmed.
     int flag = *(volatile uint8_t *)(uintptr_t)(g_modules[0].base + 0x18426b0) != 0;
-    if (word != 0xfeffffffu) m = flag ? 1 : 2;
+    int white = (word >> 16 & 0xff) >= 0xf0 && (word >> 8 & 0xff) >= 0xf0 && (word & 0xff) >= 0xf0;
+    if (!white) m = flag ? 1 : 2;
     else {
         // (outside the world - the main menu and its pages: Options, Challenges, Hero Profile... - the game's flag stays
         // 0, so the in-play layout applied there: R1 was ZL, which switches nothing - GitHub #2, "the right bumper doesn't

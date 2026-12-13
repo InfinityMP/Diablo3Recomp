@@ -65,6 +65,7 @@ MOD_ENTRIES = [
     0x4acd30,  # sDeleteUnlicensedItemsCB (the same, per inventory square; GitHub #59)
     0x4acf80,  # sRemoveUnlicensedTransmogCB (the revoke's look reset on granted transmogs; GitHub #59)
     0x4acb90,  # sDeleteUnlicensedCosmetic (the revoke's wings / pets / pennants / frames; GitHub #59)
+    0x206340,  # UIInventory::Console::GetIdentifyingProgress (identify in real time, not frames; GitHub #61)
 ]
 # Instruction variants, switched at run time (d3_mods_word: 0 = the game's own instruction): main offset ->
 # (the original word, checked by gen.py; [the variant word]) or [(a number, C written by hand)]. d3_mods.c k_sites has

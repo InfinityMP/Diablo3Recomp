@@ -2,6 +2,19 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.7.1 (2026-12-13)
+Fixes the controls with new heroes, and identifying now takes the same time at every frame rate.
+
+- **Controls with a new hero:** in Act I's first areas the port took play for an open menu. The mouse's left click
+  pressed A (attacking or talking instead of walking), also with Controls > Mouse set to "Menus only", and the
+  keyboard stick turned at the menus' slow speed. Drinking a potion fixed it for a few seconds. Fixed. (#61)
+- **Identifying:** the game counts the identify bar in frames (150), so it took 5 s at 30 fps and 1.25 s at 120 fps.
+  It now takes 2.5 s (as at 60 fps) at every frame rate; the legendary gem upgrade bar too. Instant Crafting still
+  makes it instant. (#61)
+- After updating, the first start builds the game code again, once (only the changed part: quick).
+
+- Also has everything in v1.7.0 below.
+
 ## v1.7.0 (2026-12-13)
 The keyboard steps through the equipment wheel at merchants, the blacksmith, the Mystic and the stash too.
 

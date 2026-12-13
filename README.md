@@ -23,7 +23,14 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.7.0 (2026-12-13)
+## What's new in v1.7.1 (2026-12-13)
+- Fixed: with a new hero (Act I's first areas) the game's controls acted as if a menu was open: the mouse's left
+  click pressed A even with "Menus only", and the keyboard stick moved slowly. (#61)
+- Identifying an item now takes the same 2.5 seconds at every frame rate (the game counted it in frames: 5 s at
+  30 fps, 1.25 s at 120 fps). (#61)
+- (v1.7.0) Everything below.
+
+### v1.7.0 (2026-12-13)
 - Keyboard: the stick keys step through the wheel of item slots at merchants, the blacksmith, the Mystic and the
   stash, the same way as in the inventory. (#60)
 - (v1.6.1) Everything below.

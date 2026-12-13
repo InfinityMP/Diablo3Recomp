@@ -356,7 +356,7 @@ enum { F_MOVESPEED = 0x0c8000, F_ATKSPEED = 0x6cc700, F_INSLOT = 0x489280, F_ANC
        F_CR_GRANT = 0x7764e0, F_SEASON_NUM = 0x72e090, F_IS_SEASONAL = 0x4c8df0,
        F_XP_ADD = 0x79ff40, F_CURRENCY = 0x47ffb0, F_CR_HANDLE = 0x775cd0, F_ATTRGETI = 0x46fb20, F_STACKQTY = 0x4852d0,
        F_DURABILITY = 0x503df0, F_DEATH_DURABILITY = 0x841ac0, F_IS_LEGENDARY = 0x4f48e0, F_ALWAYS_ANCIENT = 0x50e910,
-       F_CAN_ANCIENT = 0x504f90 };
+       F_CAN_ANCIENT = 0x504f90, F_IDPROGRESS = 0x206340 };
 // attribute ids (d3hack attributes.hpp, checked for 2.7.7 by Diablo III Mobile)
 enum { A_INVULNERABLE = 0x69, A_APS_TOTAL = 0xc9, A_IMMUNE_KNOCKBACK = 0x12d, A_STUN_IMMUNE = 0x134, A_FREEZE_IMMUNE = 0x13a,
        A_SLOWDOWN_IMMUNE = 0x14b, A_GETHIT_IMMUNE = 0x14c, A_FEAR_IMMUNE = 0x231, A_IMMUNE_CHARM = 0x2c7, A_IMMUNE_BLIND = 0x2c8,
@@ -749,6 +749,25 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
     switch (addr) {
     case MAIN + 0x389d40: {  // Console::RingWrapper::UpdateInput(ring, controller, ...): Controls > Mouse, pointing at a
         extern int d3_mouse_ring(Cpu *c);  // slot picks it (hle/d3_mouse.c; then the game's own, arguments as they were)
+        static int idtest = -1;  // (test, GitHub #61: D3_TEST_IDENTIFY=1 - with the inventory's wheel open, an identify
+        if (idtest < 0) idtest = getenv("D3_TEST_IDENTIFY") != NULL;  // of 150 frames asked about every frame through
+        if (idtest == 1 && M64(GOT_APPGLOBALS) == MAIN + O_APPGLOBALS) {  // the game's function, as its views do)
+            static uint32_t end, f0;
+            static uint64_t t0;
+            static Cpu saved;
+            extern uint64_t SDL_GetTicksNS(void);
+            uint32_t f = M32(O_APPGLOBALS + 0x94);
+            if (!t0) end = f + 150, f0 = f, t0 = SDL_GetTicksNS();
+            saved = *c;
+            c->x[0] = end, c->x[1] = 150;
+            guest_call(c, MAIN + F_IDPROGRESS);
+            float p = s_get(c, 0);
+            *c = saved;
+            if (p >= 1.0f) {
+                LOG("[identify] test: progress 1 after %.2f s and %u frames\n", (SDL_GetTicksNS() - t0) / 1e9, f - f0);
+                idtest = 2;
+            }
+        }
         return d3_mouse_ring(c);
     }
     // Mods > Darkening of Tristram Look (idea from NSD3Recomp, own code): the retro picture and grey lights of the
@@ -761,6 +780,40 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
         if (!retro_look()) return 0;
         c->x[0] = 1;
         return 1;
+    case MAIN + F_IDPROGRESS: {  // UIInventory::Console::GetIdentifyingProgress(endTime, duration), 0..1
+        // (GitHub #61) The game counts identifying in frames: the inventory sets endTime = frame counter + 150 and its
+        // views identify once this says 1 (the gem upgrade window too). 150 frames are 2.5 s at 60 fps, but 5 s at
+        // 30 fps and 1.25 s at 120. Here the same 2.5 s (duration / 60 s) in real time at every frame rate: each
+        // endTime is followed from the first call that asks about it, counting the frames already gone at 60 a
+        // second. Instant Crafting: the game's own (its changed word answers 1). D3_IDENTIFY_FRAMES=1: the game's own.
+        static int own = -1;
+        if (own < 0) own = getenv("D3_IDENTIFY_FRAMES") != NULL;
+        uint32_t end = (uint32_t)c->x[0], dur = (uint32_t)c->x[1];
+        if (own || cheat(D3C_CRAFT) || !dur || M64(GOT_APPGLOBALS) != MAIN + O_APPGLOBALS) return 0;
+        extern uint64_t SDL_GetTicksNS(void);
+        uint64_t now = SDL_GetTicksNS(), span = (uint64_t)dur * 1000000000ull / 60;
+        int32_t left = (int32_t)(end - M32(O_APPGLOBALS + 0x94));
+        uint32_t gone = dur - (uint32_t)(left < 0 ? 0 : left > (int32_t)dur ? (int32_t)dur : left);  // (frames)
+        static struct { uint32_t end, dur; uint64_t t0; int logged; } seen[4];
+        static unsigned next;
+        int i = 0;
+        while (i < 4 && !(seen[i].t0 && seen[i].end == end && seen[i].dur == dur)) i++;
+        if (i == 4) {
+            i = next++ % 4;
+            seen[i].end = end, seen[i].dur = dur, seen[i].logged = 0;
+            seen[i].t0 = now - (uint64_t)gone * 1000000000ull / 60;
+            if (getenv("D3_LOG_IDENTIFY")) LOG("[identify] end %u, %u frames (%u gone): %.2f s in real time\n", end, dur,
+                                                gone, span / 1e9);
+        }
+        uint64_t t = now - seen[i].t0;
+        float p = t >= span ? 1.0f : (float)((double)t / (double)span);
+        if (p >= 1.0f && !seen[i].logged && getenv("D3_LOG_IDENTIFY")) {  // (the entry stays: later asks say 1 too)
+            LOG("[identify] end %u done after %.2f s (the game's frames: %u of %u)\n", end, t / 1e9, gone, dur);
+            seen[i].logged = 1;
+        }
+        s_set(c, 0, p);
+        return 1;
+    }
     case MAIN + F_MOVESPEED:  // d3hack MoveSpeed: float CPlayerGetMoveSpeedForStickInput(ACD *, Player *, SNO, float)
         {   // (Controls > Mouse, right button held: player 1 turns and attacks toward the pointer without walking -
             // hle/d3_mouse.c)
