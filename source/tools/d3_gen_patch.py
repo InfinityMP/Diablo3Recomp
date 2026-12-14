@@ -65,6 +65,7 @@ MOD_ENTRIES = [
     0x4acd30,  # sDeleteUnlicensedItemsCB (the same, per inventory square; GitHub #59)
     0x4acf80,  # sRemoveUnlicensedTransmogCB (the revoke's look reset on granted transmogs; GitHub #59)
     0x4acb90,  # sDeleteUnlicensedCosmetic (the revoke's wings / pets / pennants / frames; GitHub #59)
+    0x7347a0,  # PowerPayloadGetBonusMultipliers (Nephalem Glory for clones and pets; GitHub #62)
     0x206340,  # UIInventory::Console::GetIdentifyingProgress (identify in real time, not frames; GitHub #61)
 ]
 # Instruction variants, switched at run time (d3_mods_word: 0 = the game's own instruction): main offset ->
@@ -91,6 +92,10 @@ MOD_VARIANTS = {
                                              #   recipe needs is taken anyway (it waited for more, GitHub #31)
     0x6a2b9c: (0xeb08035f, [0xf100075f]),   #   the transmute's recipe match: cmp x26, x8 (amount found vs needed) ->
                                              #   cmp x26, #1: an ingredient you have at least one of counts as enough
+    0x8717a8: (0x540001c9, [(1, '{ extern int d3_mods_pet_keep(Cpu *c); if (COND_LS(c) || d3_mods_pet_keep(c)) '
+                                '{ goto L_70008717e0; } }')]),
+                                             # pets (GitHub #64): ActorUpdateAttributes' summon expiry b.ls -> also when
+                                             #   d3_mods_pet_keep says a player's pet stays
     0x882d0c: (0x340000c0, [(1, 'if ((uint32_t)c->x[0] == 0 || c->x[25] != 0) { goto L_7000882d24; }')]),
                                              #   Augment Ancient sorts the cube's items: only the FIRST one with an
                                              #   ancient rank is the item to augment. Gems dropped with the Legendary

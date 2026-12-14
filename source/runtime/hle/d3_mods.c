@@ -131,6 +131,9 @@ static const struct { const char *label, *desc; } k_cheats[D3_CHEAT_COUNT] = {
     {"Transmog Any Hand Look", "Everything held in the hands - one-handed and two-handed weapons, shields, off-hands, "
                                "quivers - shares one pool of looks at the Mystic: a shield can look like a sword, a "
                                "dagger like an axe."},
+    {"Temporary Pets Stay", "Pets that vanish when the game's summon timer runs out stay until they are killed "
+                            "(at most 30 past their time at once). Some skills remove their own pets, for example "
+                            "the Wizard's Hydra: those still go."},
 };
 const char *d3_cheat_info(int i, const char **desc) {
     if (i < 0 || i >= D3_CHEAT_COUNT) return "";
@@ -146,7 +149,7 @@ static const struct { uint32_t off, word, cheat; } k_sites[] = {
     {0x236d20, 0x52800008, D3C_CRAFT}, {0x236d24, 0x52800009, D3C_CRAFT}, {0x236d28, 0x5280000a, D3C_CRAFT},
     {0x236d30, 0x52800008, D3C_CRAFT},
     {0x8819d4, 0xf9005bfa, D3C_CUBE}, {0x235840, 0xb900451f, D3C_CUBE},
-    {0x2350c0, 0xd503201f, D3C_CUBE}, {0x6a2b9c, 0xf100075f, D3C_CUBE}, {0x882d0c, 1, D3C_CUBE},
+    {0x2350c0, 0xd503201f, D3C_CUBE}, {0x6a2b9c, 0xf100075f, D3C_CUBE}, {0x882d0c, 1, D3C_CUBE}, {0x8717a8, 1, D3C_PETS},
     {0x6a4b38, 0x14000006, D3C_TMOG_ETHEREAL}, {0x6a5620, 0xd503201f, D3C_TMOG_ETHEREAL},
     {0x6a265c, 0x1e2e1008, D3C_GEM100}, {0x349ba8, 1, D3C_GEMFAST}, {0x7dfa58, 1, D3C_GEM150},
     {0x47ad7c, 0xd503201f, D3C_RESOURCE}, {0x844ce4, 0x52807ce3, D3C_ORBS}, {0x4fbae4, 0x14000017, D3C_LEGENDARY},
@@ -180,6 +183,9 @@ static const struct { const char *label, *desc; int comfort; } k_extras[D3_EXTRA
                          "Cache: open it with a non-seasonal hero. Nothing there is removed, whatever expiry date it "
                          "shows. To end the season, pick a higher Offline Season: the hero becomes a normal hero "
                          "again. Needs an Offline Season. Back up your saves first.", 2},
+    {"Nephalem Glory For Clones And Pets", "Your clones and pets deal your Nephalem Glory bonus damage too, as on PC. "
+                                           "On consoles some miss it, for example the Monk's Rabid Strike clone and the "
+                                           "Witch Doctor's Phantasm spirits (Spirit Barrage).", 2},
 };
 int d3_mods_item_level(void) { return g_settings.d3_item_level >= 1 && g_settings.d3_item_level <= 70 ? g_settings.d3_item_level : 0; }
 const char *d3_extra_info(int i, const char **desc, int *comfort) {
@@ -346,6 +352,37 @@ static uint64_t gcall3(Cpu *c, uint32_t fn, uint64_t a0, uint64_t a1, uint64_t a
     c->x[0] = a0, c->x[1] = a1, c->x[2] = a2;
     guest_call(c, MAIN + fn);
     return c->x[0];
+}
+
+// (GitHub #64) Cheats > Temporary Pets Stay. ActorUpdateAttributes (main+0x871230) lets a summon whose
+// SUMMON_EXPIRATION_TICK has passed die (BrainAPIDoDeath at main+0x8717c8): the C variant at main+0x8717a8 (its b.ls,
+// d3_gen_patch.py) asks here first, with the server time in w0, the actor id in w19 and its ACD in x21. Kept: only
+// summons of a player (ACDGetSummoner -> ACDIsPlayer; monsters' summons still go), at most 30 per server tick (each one
+// past its time is asked again every tick, so this caps how many are kept at once: Fetish Sycophants keep coming).
+static uint64_t g_srv_thread;  // (the local server's thread: sInitializeWorld runs there)
+enum { F_SUMMONER = 0x478150, F_ISPLAYER = 0x51fc70, F_PAYBONUS = 0x7347a0, F_POWEROWNER = 0x9a3270,
+       F_FASTGETF = 0x69f610, F_ACDGETF = 0x46fb30 };
+#define K_NG_BONUS 0xfffff56au  // (FastAttribKey of ATTRIBUTE_DAMAGE_BONUS_FROM_NEPHALEM_GLORY, 1386)
+int d3_mods_pet_keep(Cpu *c) {
+    static int diag = -1;
+    if (diag < 0) diag = getenv("D3_LOG_PETS") != NULL;
+    if (diag && diag < 40) { diag++; LOG("[pets] expired: ACD %#x (actor %#x) at tick %u\n", LD32(c->x[21]), (uint32_t)c->x[19], (uint32_t)c->x[0]); }
+    if (!(g_cheats & D3C_PETS)) return 0;
+    static uint32_t last_tick;
+    static int kept;
+    uint32_t tick = (uint32_t)c->x[0], id = LD32(c->x[21]);
+    if (tick != last_tick) last_tick = tick, kept = 0;
+    if (kept >= 30) return 0;
+    Cpu saved = *c;
+    uint32_t owner = (uint32_t)gcall3(c, F_SUMMONER, id, 0, 0);
+    int keep = owner != 0xffffffffu && (uint32_t)gcall3(c, F_ISPLAYER, owner, 0, 0) != 0;
+    *c = saved;
+    if (keep) {
+        kept++;
+        static int logged;
+        if (getenv("D3_MODS_LOG") && logged < 8) { logged++; LOG("[d3mods] pet %#x (owner %#x) kept past its time\n", id, owner); }
+    }
+    return keep;
 }
 // game functions (2.7.7; d3hack's 2.7.6 address in Diablo III Mobile's table)
 enum { F_MOVESPEED = 0x0c8000, F_ATKSPEED = 0x6cc700, F_INSLOT = 0x489280, F_ANCIENT = 0x88dee0, F_INITWORLD = 0x8128a0,
@@ -814,6 +851,58 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
         s_set(c, 0, p);
         return 1;
     }
+    case MAIN + F_PAYBONUS: {  // PowerPayloadGetBonusMultipliers(group, sno, power, class, &primary, &class, &skills)
+        // (GitHub #62) Gameplay > Nephalem Glory For Clones And Pets. The game multiplies a hit's skills bonus by the
+        // Nephalem Glory bonus (attribute 1386) of the power's own attributes. A player's clone or pet whose power has
+        // none of it (the Monk's Rabid Strike clone, the Witch Doctor's Phantasm spirits on consoles) gets its
+        // owner's: PowerGetOwner (its ACD) -> ACDGetSummoner -> a player -> that player's bonus.
+        if (!(g_settings.d3_extras & D3X_PET_GLORY) || !g_srv_thread || kernel_current_thread_id() != g_srv_thread)
+            return 0;
+        uint32_t group = (uint32_t)c->x[0], power = (uint32_t)c->x[2];
+        uint64_t skills = c->x[6];
+        call_orig(c, addr);
+        Cpu saved = *c;
+        c->x[0] = group, c->x[1] = K_NG_BONUS;
+        guest_call(c, MAIN + F_FASTGETF);
+        float own = s_get(c, 0);
+        static int diag = -1;
+        if (diag < 0) diag = getenv("D3_LOG_PETS") != NULL;
+        if (diag && diag < 60) {
+            uint64_t op = gcall3(c, F_POWEROWNER, power, 0, 0);  // (an ActorCommonData *)
+            uint32_t o = op ? LD32(op) : 0xffffffffu;
+            if (o != 0xffffffffu && !(uint32_t)gcall3(c, F_ISPLAYER, o, 0, 0)) {
+                diag++;
+                LOG("[pets] payload: power %#x owner %#x summoner %#x own glory %.2f skills %.2f\n", power, o,
+                    (uint32_t)gcall3(c, F_SUMMONER, o, 0, 0), own, skills ? (double)(union { uint32_t u; float f; }){LD32(skills)}.f : 0.0);
+            }
+        }
+        if (own <= 1.0f && skills) {
+            uint64_t optr = gcall3(c, F_POWEROWNER, power, 0, 0);  // (PowerGetOwner returns the ActorCommonData *)
+            uint32_t owner = optr ? LD32(optr) : 0xffffffffu;
+            uint32_t sum = owner != 0xffffffffu && !(uint32_t)gcall3(c, F_ISPLAYER, owner, 0, 0)
+                               ? (uint32_t)gcall3(c, F_SUMMONER, owner, 0, 0) : 0xffffffffu;
+            uint64_t pacd = sum != 0xffffffffu && sum != owner && (uint32_t)gcall3(c, F_ISPLAYER, sum, 0, 0)
+                                ? gcall3(c, F_ACDGET, sum, 0, 0) : 0;
+            if (pacd) {
+                c->x[0] = pacd, c->x[1] = K_NG_BONUS;
+                guest_call(c, MAIN + F_ACDGETF);
+                float ng = s_get(c, 0);
+                if (ng > 1.0f) {
+                    union { uint32_t u; float f; } v = {LD32(skills)};
+                    v.f *= ng;
+                    ST32(skills, v.u);
+                    static int logged;
+                    if (getenv("D3_MODS_LOG") && logged < 8) {
+                        logged++;
+                        LOG("[d3mods] glory for a pet: power %#x of %#x (owner %#x): skills x%.2f -> %.2f\n", power,
+                            owner, sum, ng, v.f);
+                    }
+                }
+            }
+        }
+        *c = saved;
+        return 1;
+    }
     case MAIN + F_MOVESPEED:  // d3hack MoveSpeed: float CPlayerGetMoveSpeedForStickInput(ACD *, Player *, SNO, float)
         {   // (Controls > Mouse, right button held: player 1 turns and attacks toward the pointer without walking -
             // hle/d3_mouse.c)
@@ -878,6 +967,7 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
     case MAIN + F_INITWORLD:  // d3hack sInitializeWorld hook: after the world is set up, on the local server
         if (getenv("D3_TEST_RIFT_CLOSE")) g_test_thread = kernel_current_thread_id();  // (the server side: rift_close_test)
         if (getenv("D3_TEST_TOUR")) g_tour_thread = kernel_current_thread_id();  // (the server side: tour_step)
+        g_srv_thread = kernel_current_thread_id();  // (the server side: the pets' Nephalem Glory, GitHub #62)
         if (!(g_cheats & (D3C_GOD | D3C_DBGFLAGS | D3C_COSMETICS)) && !g_stash && !g_settings.d3_amiibo &&
             !getenv("D3_TMOG_SCAN") && !getenv("D3_TEST_LOOK")) return 0;
         call_orig(c, addr);

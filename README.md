@@ -23,7 +23,14 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.7.1 (2026-12-13)
+## What's new in v1.8.0 (2026-12-14)
+- Multiplayer > LAN play over a VPN: LAN co-op also works over Radmin VPN, Hamachi or Tailscale (off by default). (#63)
+- Gameplay > Nephalem Glory For Clones And Pets: clones and pets that miss your Nephalem Glory bonus on consoles
+  (the Monk's Rabid Strike clone, the Witch Doctor's Phantasm spirits) get it, as on PC (off by default). (#62)
+- Cheats > Temporary Pets Stay: pets whose summon timer runs out stay until they are killed. (#64)
+- (v1.7.1) Everything below.
+
+### v1.7.1 (2026-12-13)
 - Fixed: with a new hero (Act I's first areas) the game's controls acted as if a menu was open: the mouse's left
   click pressed A even with "Menus only", and the keyboard stick moved slowly. (#61)
 - Identifying an item now takes the same 2.5 seconds at every frame rate (the game counted it in frames: 5 s at

@@ -770,9 +770,14 @@ static void tab_multiplayer(void) {
                "heroes. Every PC needs the same version and the same Gameplay and Cheats settings (season, buffs, "
                "drops, multipliers). Windows asks to allow the game through its firewall: allow it for Private networks. "
                "Applies after a restart.");
+    // (GitHub #63, the tester 2026-12-14: VPN virtual LANs too, off by default)
+    opt_toggle("LAN play over a VPN", &g_settings.lan_vpn, false,
+               "Also play with PCs on a VPN virtual LAN: Radmin VPN, Hamachi or Tailscale (their addresses start "
+               "with 26., 25. or 100.). Turn it on on every PC. If the other PC doesn't show up, put its VPN address "
+               "in LAN addresses. Applies after a restart.");
     opt_text("LAN addresses", g_settings.lan_peers, sizeof g_settings.lan_peers, "",
              "Only needed if the other PC doesn't show up: its address on your home network, for example "
-             "192.168.1.20 (several: separate them with commas).");
+             "192.168.1.20, or its VPN address with LAN play over a VPN on (several: separate them with commas).");
     opt_end();
 }
 

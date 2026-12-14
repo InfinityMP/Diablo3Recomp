@@ -2,6 +2,23 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.8.0 (2026-12-14)
+LAN play over a VPN, Nephalem Glory for clones and pets, and a cheat that keeps temporary pets.
+
+- **LAN play over a VPN:** Multiplayer > "LAN play over a VPN" (off by default) also accepts PCs on a VPN virtual
+  LAN: Radmin VPN, Hamachi or Tailscale (addresses starting with 26., 25. or 100.). Before, LAN play only accepted
+  home-network addresses, so friends on Radmin VPN never saw each other. Turn it on on every PC; if the other PC
+  doesn't show up, put its VPN address in LAN addresses. (#63)
+- **Nephalem Glory for clones and pets:** Gameplay > "Nephalem Glory For Clones And Pets" (off by default). On
+  consoles some clones and pets miss your Nephalem Glory double damage, for example the Monk's Rabid Strike clone
+  and the Witch Doctor's Phantasm spirits. With this on they get your bonus, as on PC. (#62)
+- **Cheats > Temporary Pets Stay:** pets that vanish when the game's summon timer runs out stay until they are
+  killed (at most 30 past their time at once). Some skills remove their own pets (for example the Wizard's Hydra):
+  those still go. (#64)
+- After updating, the first start builds the game code again, once (only the changed part: quick).
+
+- Also has everything in v1.7.1 below.
+
 ## v1.7.1 (2026-12-13)
 Fixes the controls with new heroes, and identifying now takes the same time at every frame rate.
 

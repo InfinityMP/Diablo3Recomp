@@ -51,5 +51,6 @@ void bsd_deliver(uint32_t src_vip, uint16_t sport, uint32_t dst_vip, uint16_t dp
                  uint32_t len);
 // Private / link-local / loopback IPv4 (host byte order): 10/8, 172.16/12, 192.168/16, 169.254/16, 127/8.
 bool lan_addr_private(uint32_t ip);
+bool lan_addr_vpn(uint32_t ip);  // Radmin / Hamachi / Tailscale ranges (counted as private only with lan_vpn on)
 
 #define LAN_MAX_DATAGRAM 1400u

@@ -87,6 +87,7 @@ volatile int lan_test_freeze_ms;  // (the self-test: the LAN thread stops answer
 #define CFG_PLAY lan_test_play
 #define CFG_PEERS lan_test_peers
 #define CFG_ROOM lan_test_room
+#define CFG_VPN 0  // (the self-test: D3_LAN_VPN=1)
 #define LAN_VERSION lan_test_version()
 static uint32_t rules_hash(void) { return lan_test_rules(); }
 #else
@@ -94,6 +95,7 @@ static uint32_t rules_hash(void) { return lan_test_rules(); }
 #define CFG_PLAY g_settings.lan_play
 #define CFG_PEERS g_settings.lan_peers
 #define CFG_ROOM g_settings.lan_room
+#define CFG_VPN g_settings.lan_vpn
 #ifndef D3_VERSION
 #define D3_VERSION "dev"
 #endif
@@ -298,8 +300,17 @@ static const char *ipstr(uint32_t ip, char b[16]) {
     return b;
 }
 
+// (GitHub #63, the tester 2026-12-14) With lan_vpn on (or D3_LAN_VPN=1) also the VPN programs' virtual LANs, which use
+// addresses outside the private ranges: Radmin VPN 26.0.0.0/8, Hamachi 25.0.0.0/8, Tailscale 100.64.0.0/10.
+static bool vpn_on(void) {
+    static int env = -1;
+    if (env < 0) env = getenv("D3_LAN_VPN") && atoi(getenv("D3_LAN_VPN")) != 0;
+    return env || CFG_VPN;
+}
+bool lan_addr_vpn(uint32_t a) { return (a >> 24) == 26 || (a >> 24) == 25 || (a >> 22) == (100u << 2 | 1); }
 bool lan_addr_private(uint32_t a) {
-    return (a >> 24) == 10 || (a >> 20) == 0xAC1 || (a >> 16) == 0xC0A8 || (a >> 16) == 0xA9FE || (a >> 24) == 127;
+    return (a >> 24) == 10 || (a >> 20) == 0xAC1 || (a >> 16) == 0xC0A8 || (a >> 16) == 0xA9FE || (a >> 24) == 127 ||
+           (vpn_on() && lan_addr_vpn(a));
 }
 
 // "a.b.c.d" (IPv4 literal only, no names); *end after it
@@ -1139,7 +1150,8 @@ static void read_config(void) {
             if (parse_ipv4(s, &end, &ip) && (!*end || *end == ',' || *end == ' ' || *end == ';')) {
                 char b[16];
                 if (lan_addr_private(ip)) L.peers[L.npeers++] = ip;
-                else LANLOG("LAN address %s is not on a home network: ignored\n", ipstr(ip, b));
+                else LANLOG("LAN address %s is not on a home network: ignored%s\n", ipstr(ip, b),
+                            lan_addr_vpn(ip) ? " (a VPN address: turn on \"LAN play over a VPN\")" : "");
                 s = end;
             } else {
                 LANLOG("LAN addresses: '%.20s' is not an IPv4 address: ignored\n", s);
@@ -1266,6 +1278,7 @@ static uint32_t lan_initialize(void) {
     char b[16];
     LANLOG("LAN play ready on %s port %u (%s, %d extra addresses%s)\n", ipstr(L.bind_ip, b), L.uport, L.compat.version,
            L.npeers, L.room ? ", room code set" : "");
+    if (vpn_on()) LANLOG("VPN addresses accepted too (Radmin 26.x, Hamachi 25.x, Tailscale 100.64-127.x)\n");
     set_state(ST_INITIALIZED);
     pthread_mutex_unlock(&g_lan_mu);
     return 0;
