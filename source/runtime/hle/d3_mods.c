@@ -186,6 +186,9 @@ static const struct { const char *label, *desc; int comfort; } k_extras[D3_EXTRA
     {"Nephalem Glory For Clones And Pets", "Your clones and pets deal your Nephalem Glory bonus damage too, as on PC. "
                                            "On consoles some miss it, for example the Monk's Rabid Strike clone and the "
                                            "Witch Doctor's Phantasm spirits (Spirit Barrage).", 2},
+    {"Darkening of Tristram Event", "The January event, a remake of the first Diablo's dungeon with 16 levels, open all "
+                                    "year. In Adventure Mode, a portal by the fountain in The Old Ruins (Act I) leads "
+                                    "there. The story campaign is not changed.", 2},
 };
 int d3_mods_item_level(void) { return g_settings.d3_item_level >= 1 && g_settings.d3_item_level <= 70 ? g_settings.d3_item_level : 0; }
 const char *d3_extra_info(int i, const char **desc, int *comfort) {
@@ -1983,7 +1986,11 @@ static uint64_t tour_find_portal(Cpu *c, uint32_t world, uint32_t to) {  // ACD 
     return 0;
 }
 // D3_TOUR_PORTAL=<world SNO hex>[:<n>] (GitHub #54: walk through a town gate in a test): one period after the first
-// stop, the hero uses the n-th portal (default 0) of the current world that leads to that world; all are logged.
+// stop, the hero uses the n-th portal (default 0) of the current world that leads to that world; all are logged, with
+// the game's own "hidden" and "disabled" answers. D3_TOUR_PORTAL_NEAR=1 (GitHub #64): the hero is only put next to it
+// (ActorWarpToActor), and the tour stays there: the test's own buttons then use it, or can't.
+enum { F_ACTOR_WARP = 0x92b710, F_ACTOR_HIDDEN = 0x924630, F_GIZMO_DISABLED = 0x92a4f0, F_GAME_FLAG = 0x4cb3b0 };
+static int g_tour_stay;
 static int tour_portal_test(Cpu *c, uint32_t acd) {
     static int done;
     const char *e = getenv("D3_TOUR_PORTAL");
@@ -2005,11 +2012,20 @@ static int tour_portal_test(Cpu *c, uint32_t acd) {
         dest[0] = dest[1] = dest[2] = dest[3] = 0xffffffffu;
         gcall3(c, F_PORTAL_DEST, a, (uint64_t)(uintptr_t)dest, 0);
         if (dest[0] == 0xffffffffu) continue;
-        LOG("[tour] portal %d: ACD %#x actor SNO %#x -> world %#x (%#x %#x)%s\n", k, LD32(a + ACTOR_ACD),
-            LD32(a + ACTOR_SNO), dest[0], dest[1], dest[2], dest[0] == to && k == want ? " <- used" : "");
+        uint32_t id = LD32(a + ACTOR_ACD);
+        LOG("[tour] portal %d: ACD %#x actor SNO %#x -> world %#x (%#x %#x) hidden %d disabled %d%s\n", k, id,
+            LD32(a + ACTOR_SNO), dest[0], dest[1], dest[2], (int)(gcall3(c, F_ACTOR_HIDDEN, id, 0, 0) & 1),
+            (int)(gcall3(c, F_GIZMO_DISABLED, id, 0, 0) & 1), dest[0] == to && k == want ? " <- used" : "");
         if (dest[0] == to && k++ == want) use = ad;
     }
-    if (use) gcall3(c, F_USE_PORTAL, use, pacd, 0);
+    static const char f1[] = "RetroAnniversaryEvent_Dungeon", f2[] = "RetroAnniversaryEvent_Precursor";
+    LOG("[tour] game flags: %s %d, %s %d\n", f1, (int)(gcall3(c, F_GAME_FLAG, (uint64_t)(uintptr_t)f1, 0, 0) & 1), f2,
+        (int)(gcall3(c, F_GAME_FLAG, (uint64_t)(uintptr_t)f2, 0, 0) & 1));
+    if (use && getenv("D3_TOUR_PORTAL_NEAR")) {
+        g_tour_stay = 1;
+        gcall3(c, F_ACTOR_WARP, acd, LD32(use), 0);
+        LOG("[tour] hero put next to portal ACD %#x\n", LD32(use));
+    } else if (use) gcall3(c, F_USE_PORTAL, use, pacd, 0);
     else LOG("[tour] no portal %d to world %#x here\n", want, to);
     return 1;
 }
@@ -2257,6 +2273,24 @@ static int tour_extra(Cpu *c, uint64_t pl, uint32_t acd, uint64_t rows, uint32_t
     return 0;
 }
 
+// D3_TOUR_WORLDS=<world SNO hex>,... (GitHub #64): after the first stop, each stop is the next of these worlds (the
+// Darkening of Tristram's levels), then the tour stays there.
+static int tour_worlds(Cpu *c, uint32_t acd, int *stops) {
+    static const char *p;
+    static int on = -1;
+    if (on < 0) p = getenv("D3_TOUR_WORLDS"), on = p != NULL;
+    if (!on) return 0;
+    if (!p || !*p) return 1;
+    char *end;
+    uint32_t to = (uint32_t)strtoul(p, &end, 16);
+    p = *end ? end + 1 : end;
+    LOG("[tour] stop %d: world %#x\n", ++*stops, to);
+    c->x[3] = 10, c->x[4] = 0;
+    s_set(c, 0, 0.0f);
+    gcall3(c, F_WARP_WORLD, acd, to, 0xffffffffu);
+    return 1;
+}
+
 static void tour_step(Cpu *c, uint64_t addr) {
     extern uint64_t renderer_present_count(void);
     extern uint64_t SDL_GetTicks(void);
@@ -2337,7 +2371,16 @@ static void tour_step(Cpu *c, uint64_t addr) {
             }
         }
         if (g_tour_cube) { tour_cube(c, acd, rows, n, ow); goto done; }
+        if (g_tour_stay) {  // (which world the hero is in: did the portal take them?)
+            uint64_t pa = gcall3(c, F_ACDGET, acd, 0, 0);
+            static uint32_t was;
+            uint32_t ws = pa ? (uint32_t)gcall3(c, F_WORLD_SNO, LD32(pa + ACD_WORLD), 0, 0) : 0;
+            if (ws != was) LOG("[tour] hero is in world %#x\n", ws);
+            was = ws;
+            goto done;
+        }
         if (stops >= 1 && tour_portal_test(c, acd)) goto done;
+        if (stops >= 1 && tour_worlds(c, acd, &stops)) goto done;
         if ((g_tour_packs || g_tour_rifts) && tour_extra(c, pl, acd, rows, n, ow, &stops)) goto done;
         int w = -1;
         for (uint32_t k = 1; k <= n && w < 0; k++) {
@@ -2666,8 +2709,36 @@ static void zoom_pump(void) {
     }
 }
 
+// Gameplay > Darkening of Tristram Event (GitHub #64): the game's own switch for it. SGameInitAnniversaryEventFlags
+// (main+0x7b1800, at every Adventure Mode game's start) reads XVarInt32 OnlineService AnniversaryEvent "Status": -1 (the
+// default; offline nothing sets it) = by the PC's date, the event from January 4 to 31; 0 = the days before it, 1 = the
+// event (game flag RetroAnniversaryEvent_Dungeon: the Old Ruins portal and the map's icon), 2 = over. Only -1 is ever
+// replaced. XVarInt32 has no Set in this build (inlined), and its Get (main+0xa27240) is a plain load of +0xb0.
+enum { V_ANNIV_STATUS = 0x1a1c9f0, GOT_ANNIV_STATUS = 0x1159058 };
+static void tristram_pump(void) {
+    static int state;  // 0 not found yet, 1 ok, -1 refused
+    static unsigned polls;
+    if (state < 0) return;
+    if (!state) {
+        if (++polls < 30) return;  // (as d3_mods_pump: the XVars are built early)
+        uint32_t v = M32(V_ANNIV_STATUS + 0xb0);
+        bool ok = M64(GOT_ANNIV_STATUS) == MAIN + V_ANNIV_STATUS && M64(V_ANNIV_STATUS) && (v == 0xffffffffu || v <= 2) &&
+                  !strncmp((const char *)(uintptr_t)(MAIN + V_ANNIV_STATUS + 8), "Status", 0x40);
+        if (!ok) {
+            if (polls < 600) return;
+            LOG("[d3mods] the Darkening of Tristram switch is not where it was expected: off\n");
+            state = -1;
+            return;
+        }
+        state = 1;
+        LOG("[d3mods] Darkening of Tristram event: status %d -> 1 (running)\n", (int)v);
+    }
+    if (M32(V_ANNIV_STATUS + 0xb0) == 0xffffffffu) M32(V_ANNIV_STATUS + 0xb0) = 1;
+}
+
 void d3_mods_pump(Cpu *c) {
     init();
+    if (g_settings.d3_extras & D3X_TRISTRAM) tristram_pump();
     quit_save_pump(c);
     autosave_pump(c);
     zoom_pump();

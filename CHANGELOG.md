@@ -2,6 +2,16 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.9.0 (2026-12-15)
+The Darkening of Tristram, the January event with the first Diablo's dungeon, open all year.
+
+- **Gameplay > Darkening of Tristram Event** (off by default, applies after a restart): the game only opens this event
+  from January 4 to 31, by your PC's date. With this on it is always open. In Adventure Mode, go to The Old Ruins in
+  Act I: the portal to Tristram is by the fountain. Its dungeon has 16 levels. The story campaign is not changed.
+  Darkening of Tristram Look (under Video) is a separate switch: it only changes the picture. (#64)
+
+- Also has everything in v1.8.0 below.
+
 ## v1.8.0 (2026-12-14)
 LAN play over a VPN, Nephalem Glory for clones and pets, and a cheat that keeps temporary pets.
 

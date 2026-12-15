@@ -26,8 +26,9 @@ enum {
     D3X_NO_ACHIEVE_POPUP = 1u << 0, D3X_NO_TORMENT_GATE = 1u << 1, D3X_HIDE_HUD = 1u << 2, D3X_HIDE_TARGET_BAR = 1u << 3,
     D3X_QUIET_START = 1u << 4, D3X_NO_TARGET_GLOW = 1u << 5, D3X_RETRO_LOOK = 1u << 6, D3X_LEG_PICKUP = 1u << 7,
     D3X_GLORY = 1u << 8, D3X_NO_OUTLINE = 1u << 9, D3X_SEASON_REBIRTH = 1u << 10, D3X_PET_GLORY = 1u << 11,
+    D3X_TRISTRAM = 1u << 12,
 };
-#define D3_EXTRA_COUNT 12
+#define D3_EXTRA_COUNT 13
 int d3_mods_item_level(void);  // Mods > Item Drop Level: 1..70, 0 = the game's (d3_gen_patch.py 0x889bdc)
 // d3_loot: legendary drops
 enum { D3L_NORMAL, D3L_ANCIENT, D3L_PRIMAL, D3L_NO_PRIMAL, D3L_NO_ANCIENT, D3L_COUNT };

@@ -23,7 +23,12 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.8.0 (2026-12-14)
+## What's new in v1.9.0 (2026-12-15)
+- Gameplay > Darkening of Tristram Event: the January event with the first Diablo's dungeon (16 levels), open all
+  year, through a portal in The Old Ruins in Adventure Mode (off by default). (#64)
+- (v1.8.0) Everything below.
+
+### v1.8.0 (2026-12-14)
 - Multiplayer > LAN play over a VPN: LAN co-op also works over Radmin VPN, Hamachi or Tailscale (off by default). (#63)
 - Gameplay > Nephalem Glory For Clones And Pets: clones and pets that miss your Nephalem Glory bonus on consoles
   (the Monk's Rabid Strike clone, the Witch Doctor's Phantasm spirits) get it, as on PC (off by default). (#62)
@@ -332,6 +337,8 @@ Gameplay:
 - **Offline seasons 14-40:** make seasonal heroes offline, with the Season Journey.
 - **Season buffs and events:** the chosen season's own theme, or any of 20 buffs / events at once (Kanai's Powers,
   Ethereal Items, Double Treasure Goblins, Soul Shards, ...).
+- **Darkening of Tristram Event:** the January event's 16-level dungeon, open all year (Adventure Mode, Act I, The Old
+  Ruins: the portal by the fountain). (#64)
 - **Seasonal Rebirth:** Rebirth on the hero select screen works offline (a normal hero starts again at level 1 as a
   seasonal hero; its gear waits in the town mailbox's Season Cache and is never removed). (#52)
 - **Comfort:** No Achievement Pop-ups, Quiet Start, Pick Up Legendaries Automatically.
