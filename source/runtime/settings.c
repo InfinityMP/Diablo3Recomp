@@ -38,6 +38,7 @@ Settings g_settings = {
     .d3_gold = 1,
     .d3_mats = 1,
     .d3_dmg = 1,
+    .d3_coop_join = true,  // (couch co-op as before; off for one player whose controller Windows shows twice)
     .d3_amiibo = 1,
     .effects_volume = 1.0f,
     .reverb = true,
@@ -383,6 +384,7 @@ void settings_load(void) {
         else if (!strcmp(key, "coop_saves")) { int v = atoi(val); g_settings.d3_coop_saves = v < 0 ? 0 : v > 2 ? 2 : v; }
         else if (!strcmp(key, "lan_play")) g_settings.lan_play = atoi(val) != 0;
         else if (!strcmp(key, "lan_vpn")) g_settings.lan_vpn = atoi(val) != 0;
+        else if (!strcmp(key, "coop_join")) g_settings.d3_coop_join = atoi(val) != 0;
         else if (!strcmp(key, "lan_peers")) strlcpy(g_settings.lan_peers, val, sizeof g_settings.lan_peers);
         else if (!strcmp(key, "lan_room")) strlcpy(g_settings.lan_room, val, sizeof g_settings.lan_room);
         else if (!strcmp(key, "player_name")) strlcpy(g_settings.player_name, val, sizeof g_settings.player_name);
@@ -541,6 +543,7 @@ static bool settings_write(const char *path) {
     fprintf(f, "rando_seed = %s\n", g_settings.rando_seed);
     if (g_settings.rando_options[0]) fprintf(f, "rando_options = %s\n", g_settings.rando_options);
     fprintf(f, "coop_saves = %d\n", g_settings.d3_coop_saves);
+    fprintf(f, "coop_join = %d\n", g_settings.d3_coop_join);
     fprintf(f, "lan_play = %d\n", g_settings.lan_play);
     fprintf(f, "lan_vpn = %d\n", g_settings.lan_vpn);
     if (g_settings.lan_peers[0]) fprintf(f, "lan_peers = %s\n", g_settings.lan_peers);

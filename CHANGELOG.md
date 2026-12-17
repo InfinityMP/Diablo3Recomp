@@ -2,6 +2,17 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.10.0 (2026-12-17)
+A switch for playing alone when the game sees a second controller that isn't there.
+
+- **Multiplayer > Extra controllers join as players 2-4** (on by default, as before). Turn it off to play alone:
+  then every controller is yours and the last one you press plays. Use it if pressing a button asks player 2 to make
+  a hero while you only have one controller. That happens when Windows shows one controller twice: programs such as
+  DS4Windows, DSX or Steam Input add a virtual copy, or the controller is connected by USB and Bluetooth at once. On a
+  handheld PC (ROG Ally, Legion Go) the built-in controls count as a controller too. Applies right away.
+
+- Also has everything in v1.9.0 below.
+
 ## v1.9.0 (2026-12-15)
 The Darkening of Tristram, the January event with the first Diablo's dungeon, open all year.
 

@@ -131,6 +131,7 @@ typedef struct {
     char rando_seed[128];  // active randomizer seed (rando/<name>/), empty = vanilla
     char player_name[33];  // the player's name in the game (its user profile nickname, services/acc.c); empty = the PC's user name
     int d3_coop_saves;      // couch co-op players 2-4: 0 own saves, 1 player 1's (old), 2 guests (services/acc.c)
+    bool d3_coop_join;      // extra controllers join as players 2-4 (on); off: every controller is player 1's (hle/input.c)
     bool lan_play;          // LAN play on the home network (services/lan.c; Diablo III, off by default)
     bool lan_vpn;           // LAN play also over VPN virtual LANs: Radmin 26/8, Hamachi 25/8, Tailscale 100.64/10 (GitHub #63)
     char lan_peers[256];    // extra private IPv4 addresses for LAN play, comma separated (empty = broadcast only)

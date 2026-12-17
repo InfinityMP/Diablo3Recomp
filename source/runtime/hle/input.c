@@ -733,11 +733,28 @@ static void coop_remove(SDL_JoystickID id) {
     coop_signal(i);
 }
 static SDL_JoystickID g_test_pad2;
+// Multiplayer > "Extra controllers join as players 2-4" (on by default). Off: no controller becomes player 2-4; a press
+// on any of them makes it player 1's, like other games (Reddit 2026-12-17: one controller shown twice by Windows -
+// DS4Windows' virtual Xbox pad, Steam Input, USB + Bluetooth - asked player 2 to make a hero on every press).
+static bool coop_join_on(void) { return g_settings.d3_coop_join; }
 static void open_pad(SDL_JoystickID id) {
     if (!SDL_GetGamepadFromID(id)) SDL_OpenGamepad(id);
-    if (g_test_pad2 && id == g_test_pad2) { coop_assign(id); return; }  // (test: always player 2)
+    if (g_test_pad2 && id == g_test_pad2 && coop_join_on()) { coop_assign(id); return; }  // (test: player 2 if joining is on)
     if (!pad) use_pad(id, "");
-    else coop_assign(id);
+    else if (coop_join_on()) coop_assign(id);
+}
+// A press (or a stick pushed) on a controller that isn't player 1's: with joining off, a co-op player's controller
+// leaves its slot first (the setting was turned off in play) and the press makes it player 1's; with joining on, a
+// controller that isn't anyone's yet (connected while joining was off) joins. Returns its co-op slot, or 0.
+static int coop_join_check(SDL_JoystickID id) {
+    if (!game_is_d3() || id == TEST_DEVICE) return coop_slot_of(id);
+    if (!coop_join_on()) {
+        if (coop_slot_of(id)) { coop_remove(id); LOG("[input] extra controllers don't join: player 1's now\n"); }
+        return 0;
+    }
+    SDL_Gamepad *g = SDL_GetGamepadFromID(id);
+    if (g && pad && g != pad && !coop_slot_of(id)) coop_assign(id);
+    return coop_slot_of(id);
 }
 
 void input_handle_event(const SDL_Event *e) {
@@ -785,7 +802,10 @@ void input_handle_event(const SDL_Event *e) {
         break;
     }
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN: case SDL_EVENT_GAMEPAD_BUTTON_UP:
-        if (game_is_d3() && coop_slot_of(e->gbutton.which)) { coop_recompute(coop_slot_of(e->gbutton.which)); break; }
+        if (game_is_d3()) {  // (a co-op player's button; a press may join or leave first: coop_join_check)
+            int slot = e->gbutton.down ? coop_join_check(e->gbutton.which) : coop_slot_of(e->gbutton.which);
+            if (slot) { coop_recompute(slot); break; }
+        }
         if (e->gbutton.down && e->gbutton.which != TEST_DEVICE && !host_test) use_pad(e->gbutton.which, " (switched)");
         if (pad && e->gbutton.which != TEST_DEVICE && e->gbutton.which != SDL_GetGamepadID(pad)) break;  // (another pad)
         if (e->gbutton.down) note_pad_used();
@@ -796,7 +816,10 @@ void input_handle_event(const SDL_Event *e) {
         recompute_pad();
         break;
     case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-        if (game_is_d3() && coop_slot_of(e->gaxis.which)) { coop_recompute(coop_slot_of(e->gaxis.which)); break; }
+        if (game_is_d3()) {  // (only a stick pushed well past drift may join or leave)
+            int slot = abs(e->gaxis.value) > 24000 ? coop_join_check(e->gaxis.which) : coop_slot_of(e->gaxis.which);
+            if (slot) { coop_recompute(slot); break; }
+        }
         if (!host_test && abs(e->gaxis.value) > 24000 && pad_at_rest()) use_pad(e->gaxis.which, " (switched)");
         if (pad && e->gaxis.which != SDL_GetGamepadID(pad)) break;  // (another pad's stick: not the game's)
         if (abs(e->gaxis.value) > 24000 && !host_test) note_pad_used();

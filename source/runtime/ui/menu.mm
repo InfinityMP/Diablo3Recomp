@@ -752,6 +752,13 @@ static void tab_multiplayer(void) {
              "Your profile's name in the game: shown under P1 on the main menu (on a Switch, your account's name - "
              "your heroes keep their own names). Empty: this PC's user name. Shows from the next start of the game.");
     opt_section("Couch co-op");
+    // (Reddit 2026-12-17: one player whose controller Windows shows twice - DS4Windows, Steam Input, USB + Bluetooth,
+    // a handheld's own controls - got player 2's "create a hero" on every press; hle/input.c coop_join_on)
+    opt_toggle("Extra controllers join as players 2-4", &g_settings.d3_coop_join, true,
+               "On: every controller after the first joins as another player (couch co-op). Off: playing alone - "
+               "every controller is yours, the last one you press plays. Turn it off if pressing a button asks player 2 "
+               "to make a hero while you only have one controller (programs such as DS4Windows or Steam Input can make "
+               "Windows show one controller twice). Applies right away.");
     {   // (couch co-op: services/acc.c - players 2-4 used to share player 1's save)
         static const char *cs[] = {"Their own saves", "Player 1's heroes", "Guests"};
         opt_choice("Players 2-4 save", &g_settings.d3_coop_saves, cs, 3, 0,

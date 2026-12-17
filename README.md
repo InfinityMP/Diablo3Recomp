@@ -23,7 +23,13 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.9.0 (2026-12-15)
+## What's new in v1.10.0 (2026-12-17)
+- Multiplayer > Extra controllers join as players 2-4 (on by default): turn it off to play alone if pressing a button
+  asks player 2 to make a hero while you only have one controller (Windows showing one controller twice, for
+  example with DS4Windows or Steam Input).
+- (v1.9.0) Everything below.
+
+### v1.9.0 (2026-12-15)
 - Gameplay > Darkening of Tristram Event: the January event with the first Diablo's dungeon (16 levels), open all
   year, through a portal in The Old Ruins in Adventure Mode (off by default). (#64)
 - (v1.8.0) Everything below.
@@ -316,7 +322,8 @@ The name the main menu shows for you is your Windows user name. To show another 
 
 ## What works
 - The game from the title screen on: hero creation, the campaign and saves
-- Couch co-op: extra controllers join from the main menu
+- Couch co-op: extra controllers join from the main menu (Multiplayer > Extra controllers join as players 2-4 turns
+  that off for playing alone)
 - Internal resolution from native and 720p up to 8K; FSR 1 upscaling with sharpening; SMAA
 - 60 and 120 fps
 - Ultrawide screens (Video > Aspect ratio > Fill window)
