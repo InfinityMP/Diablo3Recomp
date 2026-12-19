@@ -23,7 +23,12 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.10.0 (2026-12-17)
+## What's new in v1.10.1 (2026-12-20)
+- A light push of the stick makes the hero walk slowly instead of stuttering on the spot (Controls > Walk on a light
+  tilt, on by default).
+- (v1.10.0) Everything below.
+
+### v1.10.0 (2026-12-17)
 - Multiplayer > Extra controllers join as players 2-4 (on by default): turn it off to play alone if pressing a button
   asks player 2 to make a hero while you only have one controller (Windows showing one controller twice, for
   example with DS4Windows or Steam Input).

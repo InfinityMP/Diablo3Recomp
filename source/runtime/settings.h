@@ -84,6 +84,7 @@ typedef struct {
     int d3_mouse;           // (Diablo III) Controls > Mouse: 0 off, 1 menus only, 2 menus and play (hle/d3_mouse.c)
     bool rumble;         // controller vibration from the game (runtime/hle/input.c)
     int rumble_strength; // its intensity, percent (25 / 50 / 75 / 100)
+    bool stick_walk;     // Controls > Walk on a light tilt (hle/input.c stick_walk)
     int stick_deadzone;  // Controls > Stick dead zone, percent (0 = the raw stick; hle/input.c stick_shape)
     int stick_sens;      // Controls > Stick sensitivity, percent (100 = the raw stick)
     bool controller_light; // the controller's light bar shows Link's health (runtime/led.h, hle/input.c)

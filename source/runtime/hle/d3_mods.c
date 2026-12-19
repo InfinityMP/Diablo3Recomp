@@ -2647,9 +2647,11 @@ static uint32_t zd_sno(uint32_t id) {
     uint64_t g = zd_r64(MAIN + ZD_GOT_GLOBALS), q = g ? zd_r64(g + ZD_GLOBALS_SNO) : 0, t = q ? zd_r64(q) : 0;
     return t ? *(const volatile uint32_t *)(uintptr_t)(t + (uint64_t)id * 16 + 8) : 0;
 }
-static uint8_t *zd_data(uint32_t sno) {
+static uint8_t *zd_data_of(uint32_t sno, uint32_t got_mgr);
+static uint8_t *zd_data(uint32_t sno) { return zd_data_of(sno, ZD_GOT_MGR); }
+static uint8_t *zd_data_of(uint32_t sno, uint32_t got_mgr) {  // (got_mgr: the SNO group's manager)
     if (!sno || sno == 0xffffffffu) return NULL;
-    uint64_t cntp = zd_r64(MAIN + ZD_GOT_SNO_COUNT), idxp = zd_r64(MAIN + ZD_GOT_SNO_INDEX), mgrp = zd_r64(MAIN + ZD_GOT_MGR);
+    uint64_t cntp = zd_r64(MAIN + ZD_GOT_SNO_COUNT), idxp = zd_r64(MAIN + ZD_GOT_SNO_INDEX), mgrp = zd_r64(MAIN + got_mgr);
     uint64_t mgr = mgrp ? zd_r64(mgrp) : 0;
     if (!cntp || !idxp || !mgr || sno >= *(const volatile uint32_t *)(uintptr_t)cntp) return NULL;
     uint64_t arr = zd_r64(idxp);
@@ -2661,6 +2663,51 @@ static uint8_t *zd_data(uint32_t sno) {
     uint8_t *d = (uint8_t *)(uintptr_t)zd_r64(tab + (uint64_t)(i & 0x3ffff) * 16 + 8);
     return d && *(const volatile uint32_t *)d == sno ? d : NULL;
 }
+// The game's left stick rings (GlobalDefinition, GLOBALSNO 0: main+0xc8000 reads the same): out[0] dead zone (no input),
+// [1] facing zone (the hero only turns: StopNow every frame), [2] walk speed at its edge (part of the run), [3] full
+// speed from here, [4] rebound detection zone, [5] dead zone for a moment after it. False until the game has them.
+bool d3_stick_rings(float out[6], int *rebound_ms) {
+    const uint8_t *d = zd_data_of(zd_sno(0), 0x114b750);  // (the Globals group's manager)
+    if (!d) return false;
+    const float *f = (const float *)(d + 0x2dc);
+    out[0] = f[0], out[1] = f[1], out[2] = f[2], out[3] = f[3], out[4] = f[5], out[5] = f[7];
+    *rebound_ms = *(const int32_t *)(d + 0x2f4);
+    for (int i = 0; i < 6; i++)
+        if (!(out[i] >= 0 && out[i] <= 1.5f)) return false;
+    return true;
+}
+// D3_LOG_STICK=1 (test): the rings once, then each frame the game's stick and how far player 1 moved.
+static void stick_log(Cpu *c) {
+    static int on = -1;
+    static uint64_t last_f;
+    static float px, py;
+    extern uint64_t renderer_present_count(void);
+    extern float g_d3_tilt_in, g_d3_tilt_out;  // (hle/input.c stick_walk)
+    if (on < 0) on = getenv("D3_LOG_STICK") != NULL;
+    uint64_t f = renderer_present_count();
+    if (!on || f == last_f) return;
+    last_f = f;
+    float r[6];
+    int ms;
+    static bool rings;
+    if (!rings && d3_stick_rings(r, &ms)) {
+        rings = true;
+        LOG("[stick] rings: dead %.3f, facing %.3f, min speed %.3f, full %.3f, rebound from %.3f: dead %.3f for %d ms\n", r[0],
+            r[1], r[2], r[3], r[4], r[5], ms);
+    }
+    Cpu saved = *c;
+    uint64_t pl = gcall3(c, 0x520360, 0, 0, 0);  // (PlayerGetByControllerIndex)
+    uint32_t id = pl ? *(volatile uint32_t *)(uintptr_t)(pl + 4) : 0xffffffffu;
+    uint64_t acd = id != 0xffffffffu ? gcall3(c, 0x669cb0, id, 0, 0) : 0;
+    *c = saved;
+    if (!acd) return;
+    const volatile float *pos = (const volatile float *)(uintptr_t)(acd + 0x60);
+    float x = pos[0], y = pos[1], step = sqrtf((x - px) * (x - px) + (y - py) * (y - py));
+    px = x, py = y;
+    if (g_d3_tilt_in > 0 || step > 0.0001f)
+        LOG("[stick] f %llu tilt %.3f step %.4f game %.3f\n", (unsigned long long)f, g_d3_tilt_in, step, g_d3_tilt_out);
+}
+
 static void zoom_pump(void) {
     static int state;  // 0 not checked, 1 ok, -1 not this build
     static unsigned polls;
@@ -2742,6 +2789,7 @@ void d3_mods_pump(Cpu *c) {
     quit_save_pump(c);
     autosave_pump(c);
     zoom_pump();
+    stick_log(c);
     d3_mem_watch();
     if (g_cheats & D3C_AMIIBO) amiibo_cooldown();
     if (!g_season && !g_buffs && !g_cr) return;

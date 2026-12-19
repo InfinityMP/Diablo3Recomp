@@ -55,6 +55,41 @@ static void stick_shape(int32_t *x, int32_t *y) {
     fx *= m / r, fy *= m / r;
     *x = (int32_t)lround(fx * 32767), *y = (int32_t)lround(fy * 32767);
 }
+// Controls > Walk on a light tilt (the tester 2026-12-19, ROG Ally X: "when i move the stick a tiny bit the character is
+// stuttering"). The game has two rings inside its walking range (GlobalDefinition; d3_mods.c d3_stick_rings): no input
+// in the dead zone, then up to about half the stick a "facing zone", where the hero turns toward the stick and is told
+// to stop every frame - a jerky half step on the spot. Here a tilt past the dead zone is at least the game's slowest
+// walk: raised to just past the facing zone, its direction kept; a tilt beyond that is untouched. It starts at the
+// dead zone's edge and goes on until well inside it, so a thumb at the edge doesn't switch it on and off. The game's
+// larger dead zone for a moment after a full push (a let-go stick springs back past its middle) counts here too.
+float g_d3_tilt_in, g_d3_tilt_out;  // (D3_LOG_STICK)
+int d3_menu_open(void);
+static void stick_walk(int slot, bool menu, int32_t *x, int32_t *y) {
+    static struct { bool walking; uint64_t full_ms; float dx, dy; } st[4];
+    static float ring[6];
+    static int rebound_ms, have;
+    if (slot < 0 || slot > 3) return;
+    float fx = *x / 32767.0f, fy = *y / 32767.0f, r = sqrtf(fx * fx + fy * fy), out = r;
+    if (g_settings.stick_walk && game_is_d3() && !menu && !d3_menu_open()) {
+        extern bool d3_stick_rings(float out[6], int *rebound_ms);
+        if (!have) have = d3_stick_rings(ring, &rebound_ms);
+        uint64_t now = SDL_GetTicks();
+        if (have && r > ring[4]) st[slot].full_ms = now;
+        if (have && r < 1e-4f) st[slot].walking = false;
+        else if (have) {
+            bool rebound = st[slot].full_ms && now - st[slot].full_ms < (uint64_t)rebound_ms;
+            if (rebound && fx * st[slot].dx + fy * st[slot].dy < 0) st[slot].walking = false;  // (sprung back)
+            float dead = rebound && !st[slot].walking && ring[5] > ring[0] ? ring[5] : ring[0];
+            if (r > dead) st[slot].walking = true;
+            else if (r < dead - 0.07f) st[slot].walking = false;
+            float walk = ring[1] + 0.02f;
+            out = !st[slot].walking ? 0 : r < walk ? walk : r;
+            if (st[slot].walking) st[slot].dx = fx, st[slot].dy = fy;
+            if (out != r) *x = (int32_t)lroundf(fx * out / r * 32767), *y = (int32_t)lroundf(fy * out / r * 32767);
+        }
+    } else st[slot].walking = false;
+    if (!slot) g_d3_tilt_in = r, g_d3_tilt_out = out;
+}
 static void *coop_style_ev[4];    // KEvent* bound by BindNpadStyleSetUpdateEvent, per player id
 static bool coop_fake[4];         // (test: D3_TEST_P2_AT / D3_TEST_P2, a scripted player 2 with no controller)
 static int coop_slot_of(SDL_JoystickID id) {
@@ -1425,8 +1460,10 @@ static void fill_state(Cpu *c) {
     if (id >= 1 && id <= 3 && game_is_d3()) {  // couch co-op: players 2-4
         if (!coop_pad[id] && !coop_fake[id]) return;
         *(uint64_t *)(s + 8) = coop_buttons[id];
-        *(int32_t *)(s + 16) = coop_lx[id];
-        *(int32_t *)(s + 20) = coop_ly[id];
+        int32_t cx = coop_lx[id], cy = coop_ly[id];
+        stick_walk((int)id, false, &cx, &cy);
+        *(int32_t *)(s + 16) = cx;
+        *(int32_t *)(s + 20) = cy;
         *(int32_t *)(s + 24) = coop_rx[id];
         *(int32_t *)(s + 28) = coop_ry[id];
         *(uint32_t *)(s + 32) = 1;  // IsConnected
@@ -1522,6 +1559,7 @@ d3_skip_ticks:;
         int32_t m = dx && dy ? 23170 : 32767;  // diagonals: same speed (32767 / sqrt 2)
         if (dx || dy) lx = dx * m, ly = dy * m;
     }
+    stick_walk(0, menu, &lx, &ly);
     {   // door jumps stop Link for a moment before moving him (runtime/hle/doorjump.c): stick + d-pad released
         extern int32_t g_stick_lx, g_stick_ly;  // (what the player holds, before that: doorjump.c reads it)
         g_stick_lx = lx, g_stick_ly = ly;

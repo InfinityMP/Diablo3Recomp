@@ -2,6 +2,15 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.10.1 (2026-12-20)
+A light push of the stick makes the hero walk slowly instead of stuttering on the spot.
+
+- **Slow walk:** between about a quarter and half of the stick's range the game only turned the hero and stopped him
+  again every frame, which looked like a stutter. Now a light push is a slow, steady walk. Past halfway nothing changes.
+  Controls > "Walk on a light tilt" (on by default) turns it off.
+
+- Also has everything in v1.10.0 below.
+
 ## v1.10.0 (2026-12-17)
 A switch for playing alone when the game sees a second controller that isn't there.
 

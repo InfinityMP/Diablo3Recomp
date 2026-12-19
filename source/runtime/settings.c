@@ -46,6 +46,7 @@ Settings g_settings = {
     .rumble = true,
     .rumble_strength = 100,
     .stick_sens = 100,
+    .stick_walk = true,
     .controller_light = true,
     .menu_confirm = MENU_CONFIRM_CONTROLLER,
     .show_fps = false,
@@ -341,6 +342,7 @@ void settings_load(void) {
         else if (!strcmp(key, "d3_mouse")) { int v = atoi(val); g_settings.d3_mouse = v < 0 ? 0 : v > 2 ? 2 : v; }
         else if (!strcmp(key, "rumble")) g_settings.rumble = atoi(val) != 0;
         else if (!strcmp(key, "rumble_strength")) g_settings.rumble_strength = atoi(val);
+        else if (!strcmp(key, "stick_walk")) g_settings.stick_walk = atoi(val) != 0;
         else if (!strcmp(key, "stick_deadzone")) { int v = atoi(val); g_settings.stick_deadzone = v < 0 ? 0 : v > 40 ? 40 : v; }
         else if (!strcmp(key, "stick_sensitivity")) { int v = atoi(val); g_settings.stick_sens = v < 50 ? 50 : v > 200 ? 200 : v; }
         else if (!strcmp(key, "controller_light")) g_settings.controller_light = atoi(val) != 0;
@@ -498,6 +500,7 @@ static bool settings_write(const char *path) {
     fprintf(f, "voice_language = %d\n", g_settings.voice_language);
     fprintf(f, "rumble = %d\n", g_settings.rumble);
     fprintf(f, "rumble_strength = %d\n", g_settings.rumble_strength);
+    fprintf(f, "stick_walk = %d\n", g_settings.stick_walk);
     fprintf(f, "stick_deadzone = %d\n", g_settings.stick_deadzone);
     fprintf(f, "stick_sensitivity = %d\n", g_settings.stick_sens);
     fprintf(f, "controller_light = %d\n", g_settings.controller_light);

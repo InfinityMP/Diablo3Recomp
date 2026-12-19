@@ -291,6 +291,10 @@ extern "C" void controls_tab_draw(float scale) {
     }
 
     opt_section("Controller");
+    if (game_is_d3())
+    opt_toggle("Walk on a light tilt", &g_settings.stick_walk, true,
+               "A small push of the stick makes the hero walk slowly. Off: as on the console, where the hero only turns "
+               "on the spot until the stick is about halfway out.");
     // (idea from NSD3Recomp, own code: hle/input.c stick_shape)
     opt_int("Stick dead zone", &g_settings.stick_deadzone, 0, 40, 2, 0, "%d%%",
             "How far a stick must move before it counts. Raise it if your hero drifts or the camera creeps with the "
