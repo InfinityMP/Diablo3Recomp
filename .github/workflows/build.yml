@@ -1,5 +1,5 @@
 # Diablo III Recomp for Windows x64 and Linux x86-64, both from the same commit. Every push builds them (files under the
-# run's Artifacts); a tag v<D3_VERSION>[-suffix] also makes one DRAFT release with both, which a person publishes:
+# run's Artifacts); a tag v<D3_VERSION> also makes one DRAFT release with both, which a person publishes:
 #   Diablo3Recomp-<tag>-Windows-x64.zip, Diablo3Recomp-<tag>-Linux-x64.zip, SHA256SUMS
 # No game code or game files are in either: the package scripts check that.
 name: Build
@@ -48,7 +48,7 @@ jobs:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           V=$(head -1 D3_VERSION | tr -d '\r')
-          if [ -n "$TAG" ]; then [[ $TAG == v$V || $TAG == v$V-* ]] || { echo "::error::tag $TAG, D3_VERSION $V"; exit 1; }; export PACKAGE_SUFFIX="${TAG#v$V}"; fi
+          [ -z "$TAG" ] || [ "$TAG" = "v$V" ] || { echo "::error::tag $TAG, D3_VERSION $V"; exit 1; }
           PY=$(cygpath -u '${{ steps.py.outputs.python-path }}') bash tools/windows/package_d3.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -74,7 +74,7 @@ jobs:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           V=$(head -1 D3_VERSION)
-          if [ -n "$TAG" ]; then [[ $TAG == v$V || $TAG == v$V-* ]] || { echo "::error::tag $TAG, D3_VERSION $V"; exit 1; }; export PACKAGE_SUFFIX="${TAG#v$V}"; fi
+          [ -z "$TAG" ] || [ "$TAG" = "v$V" ] || { echo "::error::tag $TAG, D3_VERSION $V"; exit 1; }
           bash tools/linux/package_d3.sh
       - uses: actions/upload-artifact@v4
         with:

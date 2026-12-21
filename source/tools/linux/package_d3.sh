@@ -9,13 +9,13 @@ cd "$(dirname "$0")/../.."
 IMG=localhost/lasrecomp-build:amd64
 if [ "${1:-}" != inside ]; then
     podman build -q --arch amd64 -t "$IMG" -f tools/linux/Containerfile tools/linux >/dev/null
-    exec podman run --rm --arch amd64 -e PACKAGE_SUFFIX -v "$PWD:/src" -v "$(dirname "$PWD"):/repo:ro" -w /src "$IMG" tools/linux/package_d3.sh inside
+    exec podman run --rm --arch amd64 -v "$PWD:/src" -v "$(dirname "$PWD"):/repo:ro" -w /src "$IMG" tools/linux/package_d3.sh inside
 fi
 L=$PWD/build/linux/x86_64
 P=$L/deps
 B=$L/game
 NAME=Diablo3Recomp
-VERSION=$(head -1 D3_VERSION)${PACKAGE_SUFFIX:-}
+VERSION=$(head -1 D3_VERSION)
 TOP=build/dist/$NAME
 OUT=build/dist/$NAME-v$VERSION-Linux-x64.zip
 

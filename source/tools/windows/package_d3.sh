@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../.."
 B=build/win-release
 P=$PWD/build/deps-win
 NAME=Diablo3Recomp
-VERSION=$(head -1 D3_VERSION | tr -d '\r')${PACKAGE_SUFFIX:-}
+VERSION=$(head -1 D3_VERSION | tr -d '\r')
 TOP=build/dist/$NAME
 OUT=build/dist/$NAME-v$VERSION-Windows-x64.zip
 
