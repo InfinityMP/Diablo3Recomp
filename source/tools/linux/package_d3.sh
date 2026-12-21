@@ -1,5 +1,5 @@
 #!/bin/bash
-# tools/linux/package_d3.sh: Diablo III Recomp for Linux x86-64, build/dist/Diablo3Recomp_Linux_v<version>.zip, laid
+# tools/linux/package_d3.sh: Diablo III Recomp for Linux x86-64, build/dist/Diablo3Recomp-v<version>-Linux-x64.zip, laid
 # out like the Windows one: the starter on top, the program with what it needs in bin/, the player's data in data/.
 # On a machine with podman it runs itself inside the build container (tools/linux/Containerfile: Ubuntu 22.04, so the
 # result runs on glibc 2.35+). No game code or game files: the setup makes them from the player's own.
@@ -17,7 +17,7 @@ B=$L/game
 NAME=Diablo3Recomp
 VERSION=$(head -1 D3_VERSION)${PACKAGE_SUFFIX:-}
 TOP=build/dist/$NAME
-OUT=build/dist/${NAME}_Linux_v$VERSION.zip
+OUT=build/dist/$NAME-v$VERSION-Linux-x64.zip
 
 tools/linux/build_deps.sh x86_64
 # side by side: the program, the game code generator, hactool, the compiler for the player's machine

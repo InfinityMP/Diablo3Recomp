@@ -1,5 +1,6 @@
 # Diablo III Recomp for Windows x64 and Linux x86-64, both from the same commit. Every push builds them (files under the
-# run's Artifacts); a tag v<D3_VERSION>[-suffix] also puts both on a draft release, which a person reads and publishes.
+# run's Artifacts); a tag v<D3_VERSION>[-suffix] also makes one DRAFT release with both, which a person publishes:
+#   Diablo3Recomp-<tag>-Windows-x64.zip, Diablo3Recomp-<tag>-Linux-x64.zip, SHA256SUMS
 # No game code or game files are in either: the package scripts check that.
 name: Build
 on:
@@ -101,6 +102,6 @@ jobs:
         run: |
           cd dist
           [ "$(ls | wc -l)" = 2 ] || { echo "::error::expected 2 files"; ls; exit 1; }
-          { echo "| File | sha256 |"; echo "|---|---|"
-            for f in *; do echo "| \`$f\` | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"; done; } > ../notes.md
-          gh release create "$TAG" --draft --title "$TAG" --notes-file ../notes.md *
+          sha256sum *.zip > SHA256SUMS
+          gh release create "$TAG" --draft --verify-tag --title "Diablo III Recomp ${TAG#v}" \
+            --notes "Diablo III Recomp ${TAG#v} for Windows and Linux: install and start it from Infinity Launcher, or unpack it and read README.txt. No game files are included." *

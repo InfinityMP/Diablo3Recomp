@@ -1,6 +1,6 @@
 #!/bin/bash
 # tools/windows/package_d3.sh (MSYS2 UCRT64 shell, packages as in .github/workflows/build.yml): Diablo III Recomp for
-# Windows x64, build/dist/Diablo3Recomp_Windows_v<version>.zip: the starter on top, the program with what it needs in
+# Windows x64, build/dist/Diablo3Recomp-v<version>-Windows-x64.zip: the starter on top, the program with what it needs in
 # bin/, the player's data in data/. tools/linux/package_d3.sh is the same for Linux. No game code or game files.
 # PY: a python.org CPython 3.12 (default: py -3.12). FFmpeg is the LGPL one of tools/build_deps_windows.sh.
 set -euo pipefail
@@ -10,7 +10,7 @@ P=$PWD/build/deps-win
 NAME=Diablo3Recomp
 VERSION=$(head -1 D3_VERSION | tr -d '\r')${PACKAGE_SUFFIX:-}
 TOP=build/dist/$NAME
-OUT=build/dist/${NAME}_Windows_v$VERSION.zip
+OUT=build/dist/$NAME-v$VERSION-Windows-x64.zip
 
 tools/build_deps_windows.sh
 make -j"$(nproc)" B="$B" DEPS="$P" RELEASE=1 "$B/lasrecomp.exe"
