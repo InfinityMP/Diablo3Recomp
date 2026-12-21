@@ -1,0 +1,106 @@
+# Diablo III Recomp for Windows x64 and Linux x86-64, both from the same commit. Every push builds them (files under the
+# run's Artifacts); a tag v<D3_VERSION>[-suffix] also puts both on a draft release, which a person reads and publishes.
+# No game code or game files are in either: the package scripts check that.
+name: Build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+        working-directory: source
+    steps:
+      - name: LF line endings
+        shell: pwsh
+        working-directory: .
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: py
+        with:
+          python-version: '3.12'
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: make git curl tar xz diffutils zip unzip
+          pacboy: clang:p lld:p binutils:p sdl3:p vulkan-devel:p shaderc:p spirv-tools:p pkgconf:p
+            vulkan-memory-allocator:p nasm:p zlib:p
+      - name: Libraries cache
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            source/build/deps-win
+            !source/build/deps-win/src
+          key: deps-windows-${{ hashFiles('source/tools/build_deps_windows.sh') }}
+      - name: Package
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          V=$(head -1 D3_VERSION | tr -d '\r')
+          if [ -n "$TAG" ]; then [[ $TAG == v$V || $TAG == v$V-* ]] || { echo "::error::tag $TAG, D3_VERSION $V"; exit 1; }; export PACKAGE_SUFFIX="${TAG#v$V}"; fi
+          PY=$(cygpath -u '${{ steps.py.outputs.python-path }}') bash tools/windows/package_d3.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: source/build/dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  linux:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: source
+    steps:
+      - uses: actions/checkout@v4
+      - name: Libraries cache
+        uses: actions/cache@v4
+        with:
+          path: source/build/linux/x86_64/deps
+          key: deps-linux-${{ hashFiles('source/tools/linux/build_deps.sh', 'source/tools/linux/Containerfile') }}
+      - name: Package
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          V=$(head -1 D3_VERSION)
+          if [ -n "$TAG" ]; then [[ $TAG == v$V || $TAG == v$V-* ]] || { echo "::error::tag $TAG, D3_VERSION $V"; exit 1; }; export PACKAGE_SUFFIX="${TAG#v$V}"; fi
+          bash tools/linux/package_d3.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: source/build/dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          [ "$(ls | wc -l)" = 2 ] || { echo "::error::expected 2 files"; ls; exit 1; }
+          { echo "| File | sha256 |"; echo "|---|---|"
+            for f in *; do echo "| \`$f\` | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"; done; } > ../notes.md
+          gh release create "$TAG" --draft --title "$TAG" --notes-file ../notes.md *

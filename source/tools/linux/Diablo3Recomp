@@ -1,0 +1,49 @@
+#!/bin/bash
+# Diablo III Recomp for Linux: the starter in the top of the package, as Diablo3Recomp.exe is on Windows. The program
+# and its libraries are in bin/, the game's data (game files, settings, saves, caches) in data/.
+#
+# Every start: bin/lasrecomp --d3-setup (runtime/d3_setup.c) checks the game files. Ready -> the game starts at once.
+# Not yet -> the setup's progress shows in the terminal, or in a window where zenity or kdialog is there; a setup that
+# was stopped goes on at the next start.
+# Started by a launcher (RECOMPLAUNCHER=1), it shows nothing: it starts the game, or ends with exit code 75 if the game
+# has to be set up first.
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd) || exit 1
+export LARECOMP_DATA_ROOT="$here/data"
+mkdir -p "$here/data" && cd "$here/data" || exit 1
+game="$here/bin/lasrecomp"
+title="Diablo III Recomp"
+export LARECOMP_NO_LAUNCHER=1
+if [ -n "$RECOMPLAUNCHER" ]; then
+    "$game" --d3-check >/dev/null 2>&1
+    case $? in 0) exec "$game" "$@" ;; 3) exit 75 ;; *) exit 1 ;; esac
+fi
+
+say() {  # a message the player must see
+    printf '%b\n' "$1" >&2
+    [ -t 2 ] && return
+    if command -v zenity >/dev/null; then zenity --error --no-markup --title="$title" --text="$(printf '%b' "$1")" 2>/dev/null
+    elif command -v kdialog >/dev/null; then kdialog --title "$title" --error "$(printf '%b' "$1")" 2>/dev/null; fi
+}
+
+# The setup writes its lines to descriptor 3 (its log has the rest). $setup: how it ended.
+show=cat
+if ! [ -t 1 ] && command -v zenity >/dev/null; then
+    show='zenity --progress --no-markup --auto-close --auto-kill --title=Diablo3Recomp --text=Checking... --width=520'
+fi
+result=$(mktemp) || exit 1
+trap 'rm -f "$result"' EXIT
+D3_SETUP_OUT=3 "$game" --d3-setup 3>&1 >/dev/null 2>&1 | while read -r kind text; do
+    case $kind in
+        STEP) echo "# $text" ;;
+        PROG) echo "$((text / 10))" ;;
+        READY | FAIL) echo "$kind $text" > "$result" ;;
+    esac
+done | if [ "$show" = cat ]; then grep --line-buffered '^#'; else $show; fi
+read -r kind text < "$result"
+case $kind in
+    READY) ;;
+    FAIL) say "$text"; exit 1 ;;
+    *) say "The setup stopped before it was done. Start again to go on."; exit 1 ;;
+esac
+rm -f "$result"
+exec "$game" "$@"

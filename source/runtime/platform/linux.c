@@ -438,7 +438,8 @@ const char *plat_symbol(uint64_t pc, uint64_t *offset) {
 void plat_fatal_notice(void) {
     char text[1600];
     rt_crash_explain(text, sizeof text, g_log_path);
-    if (!g_log_path[0]) return;
+    extern bool d3_setup_quiet(const char *why);
+    if (!g_log_path[0] || d3_setup_quiet(text)) return;
     fflush(stderr);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LAS Recomp", text, NULL);
 }

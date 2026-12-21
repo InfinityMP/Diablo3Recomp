@@ -13,6 +13,20 @@ machine.
 **D3StudioRecomp_v*.zip** from the [Releases](https://github.com/retrogameworld/Diablo3Recomp/releases) page; details in
 [Save editor](#save-editor-d3-studio-recomp) below. Based on [D3StudioFork](https://github.com/god-jester/D3StudioFork) by jester.
 
+## This version (InfinityMP)
+
+This is [InfinityMP](https://github.com/InfinityMP)'s version of
+[retrogameworld/Diablo3Recomp](https://github.com/retrogameworld/Diablo3Recomp). What is different:
+
+- **Native Linux** (x86-64, glibc 2.35 or newer, Vulkan 1.3) besides Windows, both from the same source and with the same
+  setup. New: tested with a software renderer only, not on a graphics card or a Steam Deck yet.
+- **Mods**: the game loads a library named in `D3_MOD` (`source/runtime/mod_api.h`).
+  [Diablo3MP](https://github.com/InfinityMP/Diablo3MP), online play, uses it.
+- **Launchers**: started by one, the setup opens no window of its own.
+
+Packages: `source/tools/windows/package_d3.sh` (in MSYS2) and `source/tools/linux/package_d3.sh` (with podman);
+`.github/workflows/build.yml` runs both.
+
 ## Screenshots
 
 <p align="center">

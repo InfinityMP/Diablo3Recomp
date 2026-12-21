@@ -7,6 +7,9 @@
 // once. Not yet (first start: the player's base + update NSPs and prod.keys in data\) -> this window shows the setup's
 // progress (unpacking, building the game code), then the game starts. Closing the window stops the setup; the next
 // start picks up where it left off.
+//
+// Started by a launcher (RECOMPLAUNCHER=1), it shows no window: the launcher has a setup of its own. Then it starts the
+// game, or ends with exit code 75 if the game has to be set up first.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <commctrl.h>
@@ -149,6 +152,22 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR args, int show) {
         CreateDirectoryW(ex, NULL);
     }
     SetEnvironmentVariableW(L"LARECOMP_NO_LAUNCHER", L"1");
+
+    if (GetEnvironmentVariableW(L"RECOMPLAUNCHER", NULL, 0)) {
+        wchar_t check[MAX_PATH + 100];
+        _snwprintf(check, MAX_PATH + 100, L"\"%ls\" --d3-check", g_exe);
+        STARTUPINFOW csi;
+        PROCESS_INFORMATION cpi;
+        ZeroMemory(&csi, sizeof csi);
+        csi.cb = sizeof csi;
+        DWORD code = 1;
+        if (!CreateProcessW(g_exe, check, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, g_data, &csi, &cpi)) return 1;
+        WaitForSingleObject(cpi.hProcess, INFINITE);
+        GetExitCodeProcess(cpi.hProcess, &code);
+        CloseHandle(cpi.hThread);
+        CloseHandle(cpi.hProcess);
+        return code == 3 ? 75 : code ? (int)code : start_game() ? 0 : 1;
+    }
 
     INITCOMMONCONTROLSEX icc = {sizeof icc, ICC_PROGRESS_CLASS};
     InitCommonControlsEx(&icc);

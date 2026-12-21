@@ -96,7 +96,7 @@ static bool writable(const char *dir) {
 
 static void fail(const char *msg) {
     fprintf(stderr, "%s\n", msg);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LAS Recomp", msg, NULL);
+    if (!d3_setup_quiet(msg)) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "LAS Recomp", msg, NULL);
     exit(1);
 }
 
@@ -501,6 +501,8 @@ static unsigned long long free_space(const char *dir) {
     return statvfs(dir, &v) == 0 ? (unsigned long long)v.f_bavail * v.f_frsize : 0;
 #endif
 }
+
+unsigned long long rt_free_space(const char *dir) { return free_space(dir); }
 
 static unsigned long long entries_size(const char *dir) {
     unsigned long long n = 0;

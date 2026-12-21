@@ -17,6 +17,7 @@
 // Windows folder, the .app's Contents/MacOS), in the .app's Contents/Resources, or in the source tree.
 #pragma once
 #include <stdbool.h>
+bool d3_setup_quiet(const char *why);  // (runtime/d3_setup.c)
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -67,6 +68,7 @@ bool rt_remove_game_files(const char *game_dir);
 unsigned long long rt_game_files_size(const char *game_dir);
 // Bytes taken by everything under path (links not followed).
 unsigned long long rt_tree_size(const char *path);
+unsigned long long rt_free_space(const char *dir);  // bytes free on its drive (0: unknown)
 
 typedef struct SDL_Window SDL_Window;
 void rt_window_icon(SDL_Window *w);  // the shipped icon.png, if any

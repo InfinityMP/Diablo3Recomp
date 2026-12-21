@@ -512,8 +512,9 @@ static void log_to_file_without_console(void) {
 static void require_cpu(void) {
     __builtin_cpu_init();
     if (__builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") && __builtin_cpu_supports("bmi2")) return;
-    MessageBoxA(NULL, "LAS Recomp needs a CPU with AVX2 (Intel Haswell / 2013 or newer, AMD Excavator / Zen or newer).",
-                "LAS Recomp", MB_ICONERROR | MB_OK);
+    static const char why[] = "LAS Recomp needs a CPU with AVX2 (Intel Haswell / 2013 or newer, AMD Excavator / Zen or newer).";
+    extern bool d3_setup_quiet(const char *why);
+    if (!d3_setup_quiet(why)) MessageBoxA(NULL, why, "LAS Recomp", MB_ICONERROR | MB_OK);
     ExitProcess(1);
 }
 
@@ -523,7 +524,8 @@ void plat_fatal_notice(void) {
     publish_log();
     char text[1600];
     rt_crash_explain(text, sizeof text, g_log_path);
-    if (!g_log_path[0]) return;
+    extern bool d3_setup_quiet(const char *why);
+    if (!g_log_path[0] || d3_setup_quiet(text)) return;
     fflush(stderr);
     // (Diablo III; idea from NSD3Recomp, own code) Yes opens a ready-made GitHub bug report in the browser - nothing is
     // sent until the player presses Submit there (crash_explain.c rt_crash_report_url)

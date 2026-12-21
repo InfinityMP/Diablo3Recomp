@@ -35,3 +35,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && mkdir -p /opt/python3.12 && tar -xzf /tmp/$tgz -C /opt/python3.12 --strip-components 1 && rm /tmp/$tgz \
     && ln -s /opt/python3.12/bin/python3.12 /usr/local/bin/python3.12 \
     && python3.12 -m venv /tmp/v && /tmp/v/bin/python -c "import ssl, sqlite3, ctypes; print('python ok')" && rm -rf /tmp/v
+# Diablo III: zlib (its texture packs and fonts, runtime/d3_ps4tex.c), the system's own at run time
+RUN apt-get update && apt-get install -y --no-install-recommends zlib1g-dev && rm -rf /var/lib/apt/lists/*
