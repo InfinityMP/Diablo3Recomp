@@ -2,6 +2,13 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.10.2 (2026-12-21)
+
+InfinityMP's version, based on 1.10.1.
+
+- "Restart Now" in the settings keeps a mod working: a game that a mod's starter started is started again by it (`D3_RESTART_EXIT`).
+- A launcher can give the player's name (`D3_PLAYER_NAME`), which goes before `player_name` and the computer's user name.
+
 ## v1.10.1 (2026-12-20)
 A light push of the stick makes the hero walk slowly instead of stuttering on the spot.
 

@@ -114,8 +114,17 @@ void backend_quit(void);              // quitting: the render thread stopped, th
 // The settings menu's "Restart Now" (runtime/ui/menu.mm): the game quits as when its window is closed, then a new
 // copy starts with the same command line and reads the changed settings (the ones that apply only at a start).
 static _Atomic int g_restart_on_quit;
+int rt_exit_status;
 void rt_restart_on_quit(void) { g_restart_on_quit = 1; }
 void rt_quit_exit(void) {  // (after backend_quit: the quit sites call this instead of exit(0))
+    // D3_RESTART_EXIT=<code>: whoever started the game starts it again, as they did the first time, when it ends with
+    // this exit code. (A copy started from here would lack what a mod's starter gives only to the copies it starts.)
+    const char *code = getenv("D3_RESTART_EXIT");
+    if (g_restart_on_quit && code && atoi(code) > 0) {
+        LOG("[restart] left to the starter\n");
+        rt_exit_status = atoi(code);  // (the renderer ends the process from exit(): plat_terminate)
+        exit(rt_exit_status);
+    }
     if (g_restart_on_quit) {
         bool ok = plat_spawn_self();
         LOG("[restart] %s\n", ok ? "starting the game again" : "could not start the game again");

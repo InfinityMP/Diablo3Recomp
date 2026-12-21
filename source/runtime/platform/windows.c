@@ -1028,7 +1028,7 @@ bool plat_onedrive_synced(const char *dir) {
 }
 
 // End the process at once, skipping DLL teardown (from an atexit handler, after flushing). Exit status 0.
-void plat_terminate(void) { publish_log(); TerminateProcess(GetCurrentProcess(), 0); }
+void plat_terminate(void) { publish_log(); TerminateProcess(GetCurrentProcess(), (UINT)rt_exit_status); }
 
 // Shutdown, restart or sign-out with the game window open: Windows sends WM_QUERYENDSESSION, then WM_ENDSESSION, and
 // may end the process as soon as WM_ENDSESSION returns - SDL only queues a quit event, which is never handled. cb runs

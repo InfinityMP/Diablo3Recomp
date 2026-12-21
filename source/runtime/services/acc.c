@@ -13,10 +13,12 @@
 
 // The user profile's nickname - the name the game shows under P1 on its main menu (the tester 2026-11-17: it said "Link",
 // the Link's Awakening port's name): player_name in larecomp.ini, else the PC's user name, else "Player". UTF-8, at
-// most 32 bytes (cut at a whole character).
+// most 32 bytes (cut at a whole character). D3_PLAYER_NAME, from a launcher that knows who plays, goes before all.
 static void nickname(char *out) {
     char n[64] = "";
-    if (g_settings.player_name[0]) snprintf(n, sizeof n, "%s", g_settings.player_name);
+    const char *given = getenv("D3_PLAYER_NAME");
+    if (given && *given) snprintf(n, sizeof n, "%s", given);
+    else if (g_settings.player_name[0]) snprintf(n, sizeof n, "%s", g_settings.player_name);
 #ifdef _WIN32
     else {
         wchar_t w[64];
