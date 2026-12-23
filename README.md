@@ -23,7 +23,12 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.10.1 (2026-12-20)
+## What's new in v1.10.2 (2026-12-23)
+- Fixed: with ambient occlusion on, thin dark lines flickered where two pieces of ground meet (Weeping Hollow). (#67)
+- Fixed: the right bumper didn't change tabs in menus while an achievement banner was showing. (#70)
+- (v1.10.1) Everything below.
+
+### v1.10.1 (2026-12-20)
 - A light push of the stick makes the hero walk slowly instead of stuttering on the spot (Controls > Walk on a light
   tilt, on by default).
 - (v1.10.0) Everything below.

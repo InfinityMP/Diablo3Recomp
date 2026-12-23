@@ -2,6 +2,17 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.10.2 (2026-12-23)
+Two fixes: thin dark lines on the ground with ambient occlusion, and the bumpers in menus under an achievement banner.
+
+- **Ambient occlusion:** where two pieces of ground meet with a tiny step in height, the shading drew a thin dark line
+  that flickered as you moved (seen in the Weeping Hollow). Steps that small no longer count as walls. The shading
+  around walls, objects, heroes and monsters stays. (#67)
+- **Achievement banner:** while the banner was on the screen, the right bumper stopped changing tabs in the inventory
+  and other menus, because the controls had switched to the ones for play. Now an open menu keeps its controls. (#70)
+
+- Also has everything in v1.10.1 below.
+
 ## v1.10.1 (2026-12-20)
 A light push of the stick makes the hero walk slowly instead of stuttering on the spot.
 

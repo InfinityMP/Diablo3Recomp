@@ -395,6 +395,8 @@ static const char *builtin_src(const char *name, int *stage) {
                    "        float sample_dist = load_dist(ivec2(floor(sp + 0.5)));\n"
                    "        vec3 d = view_pos(sp, sample_dist) - P;\n"
                    "        float dv = dot(d, V), dd = dot(d, d);\n"
+                   "        float rise = pc.src.x > 0.0 ? smoothstep(pc.src.x, 2.0 * pc.src.x, dot(d, N)) : 1.0;\n"  // (exec.c gtao_flat)
+                   "        if (rise <= 0.0) continue;\n"
                    "        float len = sqrt(dd);\n"
                    "        float cos_front = dv * inversesqrt(max(dd, 1e-12));\n"
                    "        const float thickness = 1.0;\n"
@@ -406,7 +408,7 @@ static const char *builtin_src(const char *name, int *stage) {
                    "        float u_back = (slice_measure(clamp(theta_back, left, right), n, cos_n, sin_n) - measure_left) * inv_total;\n"
                    "        uint fresh = sector_mask(min(u_front, u_back), max(u_front, u_back)) & ~mask;\n"
                    "        mask |= fresh;\n"
-                   "        occlusion += float(bitCount(fresh)) * (1.0 / 32.0) * clamp(len * falloff_mul + falloff_add, 0.0, 1.0);\n"
+                   "        occlusion += float(bitCount(fresh)) * (1.0 / 32.0) * clamp(len * falloff_mul + falloff_add, 0.0, 1.0) * rise;\n"
                    "      }\n"
                    "    }\n"
                    "    float slice_weight = proj_len * total;\n"

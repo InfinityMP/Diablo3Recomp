@@ -260,6 +260,20 @@ static void recompute_keyboard(void) {
 // R1 / R2 = skills (ZL / ZR) - bindings.c; in its menus (inventory, skills, pause...) the tabs move with the Switch's
 // L / R, which PS4 has on L1 / R1 (the tester 2026-11-15: L2 / L1 moved the tabs). While such a menu is open (below) the
 // shoulders go to L / R / ZL / ZR by position.
+// (GitHub #70) Is one of the game's screens open (inventory and its tabs, map, pause...)? The game's own test, which it
+// also uses to keep the hero still: Console::Screens::IsScreenSetOpen (main+0x169c80), the screen manager's current set.
+static int d3_screen_open(void) {
+    extern Module g_modules[4];
+    static int off = -1;
+    if (off < 0) off = getenv("D3_NO_SCREEN_TEST") != NULL;  // (test: as before v1.10.2)
+    if (off) return 0;
+    const uint64_t lo = g_modules[0].base, hi = GUEST_HI;
+    uint64_t p = *(volatile uint64_t *)(uintptr_t)(lo + 0x114d080);  // (-> the manager's pointer)
+    if (p < lo || p >= hi || p & 7) return 0;
+    p = *(volatile uint64_t *)(uintptr_t)p;
+    if (p < lo || p >= hi || p & 7) return 0;
+    return *(volatile uint64_t *)(uintptr_t)(p + 0x108) != 0;
+}
 int d3_menu_open(void) {  // (also the prompt atlas's labels: nvn/texpatch.c, vulkan/textures.c)
     extern Module g_modules[4];
     extern int g_nmodules;
@@ -291,7 +305,9 @@ int d3_menu_open(void) {  // (also the prompt atlas's labels: nvn/texpatch.c, vu
         extern uint64_t d3_world_seen_ns(void);
         extern uint64_t SDL_GetTicksNS(void);
         uint64_t w = d3_world_seen_ns();
-        m = !w || SDL_GetTicksNS() - w > 1000000000ull ? 3 : flag ? 4 : 0;
+        // (GitHub #70) An achievement or season pop-up over an open window shows the world undimmed until it is gone, so
+        // the in-play layout came back under the window: R1 was ZL again and no longer moved the tabs.
+        m = !w || SDL_GetTicksNS() - w > 1000000000ull ? 3 : d3_screen_open() ? 5 : flag ? 4 : 0;
     }
     static int words_on = -1, last_flag = -1;
     if (words_on < 0) words_on = getenv("D3_LOG_MENU_WORDS") != NULL;
@@ -302,7 +318,8 @@ int d3_menu_open(void) {  // (also the prompt atlas's labels: nvn/texpatch.c, vu
     last_flag = flag;
     if (log_on && (m != last || (m == 2 && word != last_word))) {
         static const char *const why[] = {"play", "menus (the game's menu flag)", "menus (world dimmed)", "menus (no world)",
-                                          "play (the game's menu flag without a window: ignored)"};
+                                          "play (the game's menu flag without a window: ignored)",
+                                          "menus (a screen open under a pop-up)"};
         LOG("[input] shoulder layout: %s, word %#x\n", why[m], word);
     }
     last = m, last_word = word;

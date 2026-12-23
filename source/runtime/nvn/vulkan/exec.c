@@ -7713,6 +7713,24 @@ static void gtao_pass(VkCommandBuffer cb, const char *fs, const VkImageView *src
     rec_CmdEndRendering(cb);
 }
 
+// (GitHub #67, #54) What stands less than this above the surface (world units, along its normal) darkens nothing; from
+// twice as much on it counts in full. The ground is made of tiles that don't meet exactly: at a joint the depth has a
+// tiny step, and the AO's nearest samples (1-6 pixels away, at full weight) took that step for a wall - a thin dark
+// line along the joint, flickering as the camera moves, also across flat spell effects that write depth on the ground.
+// D3_GTAO_FLAT=<v>[,<v>...]: other values for tests, one per frame in turn (0 = as before v1.10.2).
+static float gtao_flat(void) {
+    static float v[8];
+    static int n = -1;
+    if (n < 0) {
+        const char *e = getenv("D3_GTAO_FLAT");
+        int k = 0;
+        for (const char *p = e; p && *p && k < 8; p = strchr(p, ',') ? strchr(p, ',') + 1 : NULL) v[k++] = (float)atof(p);
+        if (!k) v[k++] = 0.15f;
+        n = k;
+    }
+    return v[renderer_present_count() % (uint64_t)n];
+}
+
 static void gtao_apply(void) {
     looks_scene(gt.color, gt.depth, gt.proj, gtao_vp[0], gtao_vp[1], gt.frame);  // (picture looks, looks.c)
     if (!g_settings.gtao) return;  // (the hook ran for the picture looks only)
@@ -7765,9 +7783,9 @@ static void gtao_apply(void) {
     VkImageView dv = post_view(dist), a0 = post_view(ao0), a1 = post_view(ao1);
     VkImageView cv = vk_image_view(cbk, VK_IMAGE_VIEW_TYPE_2D, cbk->format, 0, 1, 0, 1, id, VK_IMAGE_ASPECT_COLOR_BIT);
     if (!dep || !dv || !a0 || !a1 || !cv) return;
-    // (dims = the working size; src = the scene's size and scene pixels per working pixel)
+    // (dims = the working size; src = the smallest rise that counts, unused, scene pixels per working pixel)
     float pc[12] = {gt.proj[0], gt.proj[1], gt.proj[2], gt.proj[3], (float)ww, (float)wh, strength, radius,
-                    (float)aw, (float)ah, (float)aw / (float)ww, (float)ah / (float)wh};
+                    gtao_flat(), 0, (float)aw / (float)ww, (float)ah / (float)wh};
     gtao_pass(cb, "gtao_dist.frag", &dep, 1, dv, dist->format, ww, wh, ww, wh, false, pc);
     gtao_pass(cb, "gtao_eval.frag", &dv, 1, a0, ao0->format, ww, wh, ww, wh, false, pc);
     VkImageView bl[2] = {a0, dv};

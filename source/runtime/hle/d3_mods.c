@@ -2092,8 +2092,10 @@ static void tour_cube(Cpu *c, uint32_t acd, uint64_t rows, uint32_t n, int ow) {
     uint32_t world = LD32(pacd + ACD_WORLD);
     if (phase == 0) {
         for (uint32_t i = 0; i < n; i++)
-            if ((int32_t)LD32(rows + (uint64_t)i * WP_ROW) == 200 && tour_row_ok(c, rows, i, ow)) {
-                LOG("[tour] cube: to the Act III town (waypoint %u)\n", i);
+            // (D3_TOUR_ACT=<0, 100, 200, 400>: another act's town)
+            if ((int32_t)LD32(rows + (uint64_t)i * WP_ROW) == (getenv("D3_TOUR_ACT") ? atoi(getenv("D3_TOUR_ACT")) : 200) &&
+                tour_row_ok(c, rows, i, ow)) {
+                LOG("[tour] cube: to that act's town (waypoint %u)\n", i);
                 gcall3(c, F_WARP_WP, acd, 0xffffffffu, i);
                 break;
             }
@@ -2105,6 +2107,32 @@ static void tour_cube(Cpu *c, uint32_t acd, uint64_t rows, uint32_t n, int ow) {
     const char *other = getenv("D3_TOUR_ACTOR");  // (another actor of the Act III town instead, e.g. the Mystic: no
     if (other) names[0] = other, names[1] = names[2] = NULL;  //  materials change)
     uint64_t cube = 0;
+    // (D3_TOUR_GIZMO=<type hex> (GitHub #68): the first gizmo of that type instead, e.g. the Altar of Rites; with the
+    // game's own "hidden" and "disabled" answers and whether the game is seasonal, main+0x4c8df0)
+    const char *gz = getenv("D3_TOUR_GIZMO");
+    if (gz) {
+        uint32_t type = (uint32_t)strtoul(gz, NULL, 16);
+        // (the powers the game's community buffs put on a hero, main+0x800700: GlobalSNOGet 0x4e5f50, PowerAPI_BuffFindOnACD
+        // 0x98ff60, -1: not there)
+        for (int k = 0; k < 2; k++) {
+            uint32_t pw = (uint32_t)gcall3(c, 0x4e5f50, 0x61a + k, 0, 0);
+            LOG("[tour] %s power %#x on the hero: %d\n", k ? "Nesting Portals" : "Dark Alchemy", pw,
+                (int32_t)gcall3(c, 0x98ff60, pw, pacd, 0xffffffffu) != -1);
+        }
+        other = gz, names[0] = names[1] = names[2] = NULL;
+        it[0] = 0xffff, it[1] = 0;
+        for (int k = 0; k < 0x10000 && !cube; k++) {
+            uint64_t a = gcall3(c, F_ACTOR_NEXT, (uint64_t)(uintptr_t)it, 0, 0);
+            if (!a) break;
+            uint64_t ad = tour_actor_acd(c, a);
+            if (!ad || LD32(ad + ACD_WORLD) != world || LD32(ad + ACD_GIZMO) != type) continue;
+            uint32_t id = LD32(a + ACTOR_ACD);
+            LOG("[tour] gizmo type %#x: ACD %#x actor SNO %#x hidden %d disabled %d, seasonal game %d\n", type, id,
+                LD32(a + ACTOR_SNO), (int)(gcall3(c, F_ACTOR_HIDDEN, id, 0, 0) & 1),
+                (int)(gcall3(c, F_GIZMO_DISABLED, id, 0, 0) & 1), (int)(gcall3(c, 0x4c8df0, 0, 0, 0) & 1));
+            cube = ad;
+        }
+    }
     for (int ni = 0; ni < 3 && !cube; ni++) {
         if (!names[ni]) continue;
         uint32_t sno = (uint32_t)gcall3(c, F_SNO_BY_NAME, 1, (uint64_t)(uintptr_t)names[ni], 0);
@@ -2783,8 +2811,34 @@ static void tristram_pump(void) {
     if (M32(V_ANNIV_STATUS + 0xb0) == 0xffffffffu) M32(V_ANNIV_STATUS + 0xb0) = 1;
 }
 
+// D3_TEST_FANFARE=<frame>[:<n>[:m]] (GitHub #70): from that frame, n (default 1) achievement banners, as when the server
+// says one was earned in a one-player game: FanfareManager::SendFanfare(manager, achievement id, 0, NULL) on the game's
+// main thread; ":m": the small messages of co-op instead (DisplayFanfareForPlayer(manager, player 0, id)). Ids: the first
+// ones the game's own list knows (74987243307000 on). They are only shown, nothing is earned.
+static void fanfare_test(Cpu *c) {
+    extern uint64_t renderer_present_count(void);
+    static long at = -1;
+    if (at < 0) at = getenv("D3_TEST_FANFARE") ? atol(getenv("D3_TEST_FANFARE")) : 0;
+    if (!at || (long)renderer_present_count() < at) return;
+    at = 0;
+    const char *p = strchr(getenv("D3_TEST_FANFARE"), ':');
+    int n = p ? atoi(p + 1) : 1, shown = 0, small = p && strstr(p, ":m") != NULL;
+    uint64_t mgr = LD64(M64(0x114d080)), ach = LD64(M64(0x114a840) + 0x2318);
+    if (!mgr || !ach) { LOG("[d3mods] test: no pop-ups (manager %d, achievements %d)\n", mgr != 0, ach != 0); return; }
+    static Cpu saved;
+    saved = *c;
+    for (uint64_t id = 74987243307000ull; id < 74987243313000ull && shown < n; id++) {
+        if (!gcall3(c, 0x729990, ach, id, 0)) continue;
+        if (small) gcall3(c, 0x163820, mgr + 0xd18, 0, id);
+        else c->x[3] = 0, gcall3(c, 0x163c40, mgr + 0xd18, id, 0);
+        LOG("[d3mods] test: pop-up for achievement %llu\n", (unsigned long long)id), shown++;
+    }
+    LOG("[d3mods] test: %d pop-up(s) asked for\n", shown);
+    *c = saved;
+}
 void d3_mods_pump(Cpu *c) {
     init();
+    fanfare_test(c);
     if (g_settings.d3_extras & D3X_TRISTRAM) tristram_pump();
     quit_save_pump(c);
     autosave_pump(c);
