@@ -2,6 +2,16 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.11.0 (2026-12-23)
+A slider for the size the game is drawn at, in steps of 5%.
+
+- **Video > Resolution scale** (100% by default, as before): 50% to 150% of the Internal resolution above it. Under 100%
+  is faster and softer, for weaker PCs. Over 100% has smoother edges and needs a stronger graphics card. The menu shows
+  the size it comes to. It applies right away, a moment after you stop moving it. It never goes under 540 lines (text
+  is hard to read below that) or over 8K. (#70)
+
+- Also has everything in v1.10.2 below.
+
 ## v1.10.2 (2026-12-23)
 Two fixes: thin dark lines on the ground with ambient occlusion, and the bumpers in menus under an achievement banner.
 

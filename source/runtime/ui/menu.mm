@@ -721,6 +721,7 @@ static void drain_events(ImGuiIO &io) {
 }
 
 extern "C" void renderer_get_scale(float *sx, float *sy);
+extern "C" int output_scale_lines(double dw, double dh, int *w);  // (nvn/output_scale.c)
 extern "C" int input_pad_family(void);  // runtime/hle/input.c
 extern "C" double output_scale_dynamic_factor(void);
 
@@ -856,6 +857,15 @@ static void tab_display(void) {
                               "edges. The bigger, the stronger the graphics card it needs.");
         if (opt_choice("Internal resolution", &ri, res, NRES, rdef, d, false))
             g_settings.res_mode = res_mode[ri], g_settings.res_auto = false;
+    }
+    if (game_is_d3()) {  // (GitHub #70, the tester 2026-12-23 "add the slider": 50-150% of the size above, 540 lines to 8K)
+        ImVec2 ds = ImGui::GetIO().DisplaySize;
+        int w = 0, h = output_scale_lines(ds.x, ds.y, &w);
+        char d[400];
+        snprintf(d, sizeof d, "Draws the game smaller or larger than the size above. Under 100%%: faster, softer. Over "
+                              "100%%: smoother edges, needs a stronger graphics card. 540 lines at least, 8K at "
+                              "most.\n\nDrawn at %d x %d now.", w, h);
+        opt_int("Resolution scale", &g_settings.d3_res_scale, 50, 150, 5, 100, "%d%%", d);
     }
     // (Diablo III: no Upscaler / Sharpening / Game blur filter / Anti-aliasing rows - fixed at the values that looked
     // best, settings_apply_game_fixed - and frame rates 60 / 120; the tester 2026-11-15. D3_VIDEO_ALL=1: every row)

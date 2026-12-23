@@ -23,7 +23,12 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.10.2 (2026-12-23)
+## What's new in v1.11.0 (2026-12-23)
+- Video > Resolution scale: draw the game at 50% to 150% of the Internal resolution, in steps of 5% (100% by
+  default). (#70)
+- (v1.10.2) Everything below.
+
+### v1.10.2 (2026-12-23)
 - Fixed: with ambient occlusion on, thin dark lines flickered where two pieces of ground meet (Weeping Hollow). (#67)
 - Fixed: the right bumper didn't change tabs in menus while an achievement banner was showing. (#70)
 - (v1.10.1) Everything below.
@@ -334,7 +339,7 @@ The name the main menu shows for you is your Windows user name. To show another 
 - The game from the title screen on: hero creation, the campaign and saves
 - Couch co-op: extra controllers join from the main menu (Multiplayer > Extra controllers join as players 2-4 turns
   that off for playing alone)
-- Internal resolution from native and 720p up to 8K; FSR 1 upscaling with sharpening; SMAA
+- Internal resolution from native and 720p up to 8K, with a 50-150% scale; FSR 1 upscaling with sharpening; SMAA
 - 60 and 120 fps
 - Ultrawide screens (Video > Aspect ratio > Fill window)
 - Mouse (Controls > Mouse), LAN play between PCs on your home network

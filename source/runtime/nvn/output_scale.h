@@ -13,6 +13,9 @@ typedef struct {
 // unknown), win_ms the window step's - the game's image drawn into the window (upscale, SMAA) and the menu (< 0:
 // unknown / not counted)
 void output_scale(double dw, double dh, bool reshape_allowed, double now, double game_ms, double win_ms, OutScale *o);
+// (Diablo III, Video > Resolution scale) the lines a frame is drawn at with the settings as they are, in a window of
+// dw x dh pixels; *w (if given): the width
+int output_scale_lines(double dw, double dh, int *w);
 double output_scale_dynamic_factor(void);
 double output_scale_dynamic_hold_fps(void);
 // (diagnostics) "[scale] frame f drawable WxH -> render scale sx x sy" whenever the render scale or the window changes
