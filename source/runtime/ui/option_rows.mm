@@ -83,8 +83,9 @@ void opt_frame_reset(void) {
     static double last_snd;
     auto move_sound = [&]() {  // (one click a scroll: the cursor can settle in two steps a frame apart)
         double now = ImGui::GetTime();
-        if (now - last_snd > 0.07 && !g_move_quiet) ui_sound(UI_SND_MOVE);
-        last_snd = now;
+        if (g_move_quiet || now - last_snd < 0.05) return;  // (from the last sound that played: a held key's rows
+        last_snd = now;                                     //  each have theirs)
+        ui_sound(UI_SND_MOVE);
     };
     if (!cur.empty()) {
         if ((!last.empty() || on_tabs) && cur != last) move_sound();
@@ -219,12 +220,15 @@ static int row(const char *label, const std::string &value_in, bool changed, con
     int step = clicked && !off ? 2 : 0;
     g_held = false;
     if (foc && !off) {
-        if (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadLeft) || ImGui::IsKeyPressed(ImGuiKey_GamepadLStickLeft) ||
-            ImGui::IsKeyPressed(ImGuiKey_LeftArrow))
-            step = -1;
-        if (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadRight) || ImGui::IsKeyPressed(ImGuiKey_GamepadLStickRight) ||
-            ImGui::IsKeyPressed(ImGuiKey_RightArrow))
-            step = 1;
+        // (held: a value changes 20 times a second after 0.275 s, faster than Up / Down go through the rows - menu.mm)
+        auto side = [](ImGuiKey k) {
+            const ImGuiKeyData *d = ImGui::GetKeyData(k);
+            if (!d->Down || d->DownDuration < 0) return false;
+            float t = d->DownDuration, dt = ImGui::GetIO().DeltaTime;
+            return t == 0 || (t > 0.275f && ImGui::CalcTypematicRepeatAmount(t - dt, t, 0.275f, 0.050f) > 0);
+        };
+        if (side(ImGuiKey_GamepadDpadLeft) || side(ImGuiKey_GamepadLStickLeft) || side(ImGuiKey_LeftArrow)) step = -1;
+        if (side(ImGuiKey_GamepadDpadRight) || side(ImGuiKey_GamepadLStickRight) || side(ImGuiKey_RightArrow)) step = 1;
         for (ImGuiKey k : {ImGuiKey_GamepadDpadLeft, ImGuiKey_GamepadDpadRight, ImGuiKey_GamepadLStickLeft,
                            ImGuiKey_GamepadLStickRight, ImGuiKey_LeftArrow, ImGuiKey_RightArrow})
             if (ImGui::GetKeyData(k)->DownDuration > 1.0f) g_held = true;

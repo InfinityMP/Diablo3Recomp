@@ -1607,11 +1607,14 @@ static void tabs_body(float scale, bool in_game, void (*prelaunch)(float)) {
     if (switching && game_is_d3()) first_row_after_switch = 1, g_no_fresh_tab = g_tab_request;  // (the new page shows
         // a frame or two later; the cursor is put on its first row meanwhile, so it isn't "fresh" when it does: the
         // next Down goes on to the second row - the tester 2026-11-15, Down needed twice after L1 / R1)
-    bool down = !any_popup && !typing && (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown) ||
-                                          ImGui::IsKeyPressed(ImGuiKey_GamepadLStickDown) ||
-                                          ImGui::IsKeyPressed(ImGuiKey_DownArrow));
-    bool up = !any_popup && !typing && (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp) ||
-                                        ImGui::IsKeyPressed(ImGuiKey_GamepadLStickUp) || ImGui::IsKeyPressed(ImGuiKey_UpArrow));
+    // (held: on the same clock as ImGui's own moves, or both would step - each at its own rate)
+    auto vertical = [](ImGuiKey key) {
+        return ImGui::IsKeyPressed(key, ImGuiInputFlags_Repeat | ImGuiInputFlags_RepeatRateNavMove, ImGuiKeyOwner_Any);
+    };
+    bool down = !any_popup && !typing && (vertical(ImGuiKey_GamepadDpadDown) || vertical(ImGuiKey_GamepadLStickDown) ||
+                                          vertical(ImGuiKey_DownArrow));
+    bool up = !any_popup && !typing && (vertical(ImGuiKey_GamepadDpadUp) || vertical(ImGuiKey_GamepadLStickUp) ||
+                                        vertical(ImGuiKey_UpArrow));
     // The first Down on a page just switched to (L / R, a click or A on a tab, the menu opening), or Down with the
     // cursor on the tab bar: the page's first enabled row, top to bottom - never ImGui's pick from wherever its cursor
     // was (a row of the page before, the tab bar's x). Option rows take it (opt_focus_first); a page without them gets
@@ -1896,6 +1899,12 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
 #endif
     ImGui::SetCurrentContext(g_ctx);
     ImGuiIO &io = ImGui::GetIO();
+    // Holding Up / Down: a row every 0.125 s after 0.29 s (ImGui's moves take 0.72 of the delay and 0.8 of the rate; its
+    // defaults gave 25 rows a second, and the move sound only played for the first - the tester 2026-12-24). The option rows'
+    // own steps below use the same clock; typing keeps ImGui's, Left / Right on a value its own (option_rows.mm).
+    bool text_keys = ui_text_busy();
+    io.KeyRepeatDelay = text_keys ? 0.275f : 0.400f;
+    io.KeyRepeatRate = text_keys ? 0.050f : 0.15625f;
     io.DisplaySize = ImVec2((float)tw, (float)th);
     io.DisplayFramebufferScale = ImVec2(1, 1);
     static double last;

@@ -25,7 +25,11 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.12.0 (2026-12-24)
+## What's new in v1.12.1 (2026-12-24)
+- Fixed: holding Up or Down in Custom Settings scrolled far too fast, skipped rows and lost the scroll sound.
+- (v1.12.0) Everything below.
+
+### v1.12.0 (2026-12-24)
 - RecompLauncher support: install, set up and start the game from [RecompLauncher](https://recomplauncher.com). Added by
   Xarishark. Started by itself, the game works as before. (#55)
 - (v1.11.1) Everything below.

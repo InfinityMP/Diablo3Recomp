@@ -2,6 +2,15 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.12.1 (2026-12-24)
+Scrolling in the Custom Settings menu.
+
+- **Holding Up or Down in Custom Settings** went through the rows far too fast (up to 25 a second), skipped rows, and the
+  scroll sound stopped after the first ones. It now goes through 8 rows a second, one after another, each with its sound.
+  Holding Left or Right on a value is as fast as before.
+
+- Also has everything in v1.12.0 below.
+
 ## v1.12.0 (2026-12-24)
 Diablo III Recomp can now be installed and started from RecompLauncher. Started by itself, it works as before.
 
