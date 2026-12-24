@@ -1,5 +1,7 @@
 # Diablo III: Eternal Collection - Switch static recompilation (PC)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 A native PC port of the Nintendo Switch version of **Diablo III: Eternal Collection** (2.7.7). The game's ARM64 code is
 translated ahead of time into C and compiled into a native program; the parts of the Switch it needs - its system
 services, the NVN graphics API, audio output, controllers, saves - are reimplemented on the PC. Graphics run on
@@ -16,13 +18,18 @@ machine.
 ## This version (InfinityMP)
 
 This is [InfinityMP](https://github.com/InfinityMP)'s version of
-[retrogameworld/Diablo3Recomp](https://github.com/retrogameworld/Diablo3Recomp). What is different:
+[retrogameworld/Diablo3Recomp](https://github.com/retrogameworld/Diablo3Recomp), with the same version numbers: a
+release of it has everything in the original's release of that number. What is different:
 
-- **Native Linux** (x86-64, glibc 2.35 or newer, Vulkan 1.3) besides Windows, both from the same source and with the same
-  setup. New: tested with a software renderer only, not on a graphics card or a Steam Deck yet.
+- **Native Linux** (x86-64, glibc 2.35 or newer, Vulkan 1.3) besides Windows, both from the same source. Played on a
+  Steam Deck. Offered to the original in
+  [retrogameworld/Diablo3Recomp#75](https://github.com/retrogameworld/Diablo3Recomp/pull/75).
 - **Mods**: the game loads a library named in `D3_MOD` (`source/runtime/mod_api.h`).
-  [Diablo3MP](https://github.com/InfinityMP/Diablo3MP), online play, uses it.
-- **Launchers**: started by one, the setup opens no window of its own.
+  [Diablo3MP](https://github.com/anarqz/Diablo3MP), online play, uses it. Offered to the original in
+  [retrogameworld/Diablo3Recomp#74](https://github.com/retrogameworld/Diablo3Recomp/pull/74).
+- **Launchers and mod starters**: `--d3-check`, a windowless start (`RECOMPLAUNCHER=1`), "Restart Now" left to the
+  starter (`D3_RESTART_EXIT`) and the player's name from it (`D3_PLAYER_NAME`). See the top of
+  [CHANGELOG.md](CHANGELOG.md).
 
 Packages: `source/tools/windows/package_d3.sh` (in MSYS2) and `source/tools/linux/package_d3.sh` (with podman);
 `.github/workflows/build.yml` runs both.
@@ -37,7 +44,33 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.10.1 (2026-12-20)
+## What's new in v1.12.1 (2026-12-24)
+- Fixed: holding Up or Down in Custom Settings scrolled far too fast, skipped rows and lost the scroll sound.
+- (v1.12.0) Everything below.
+
+### v1.12.0 (2026-12-24)
+- RecompLauncher support: install, set up and start the game from [RecompLauncher](https://recomplauncher.com). Added by
+  Xarishark. Started by itself, the game works as before. (#55)
+- (v1.11.1) Everything below.
+
+### v1.11.1 (2026-12-24)
+- Fixed: the cheat Equip In Any Slot emptied the hero, the backpack and the stash when the hero loaded. (#72)
+- Fixed: an item with more gems than sockets (made in a save editor) stopped the game after loading. The extra gem now
+  goes to the backpack. (#71)
+- The save editor (v0.4.10) stops at 3 sockets and 3 gems per item, and its source code is in `source/save_editor`. (#71)
+- (v1.11.0) Everything below.
+
+### v1.11.0 (2026-12-23)
+- Video > Resolution scale: draw the game at 50% to 150% of the Internal resolution, in steps of 5% (100% by
+  default). (#70)
+- (v1.10.2) Everything below.
+
+### v1.10.2 (2026-12-23)
+- Fixed: with ambient occlusion on, thin dark lines flickered where two pieces of ground meet (Weeping Hollow). (#67)
+- Fixed: the right bumper didn't change tabs in menus while an achievement banner was showing. (#70)
+- (v1.10.1) Everything below.
+
+### v1.10.1 (2026-12-20)
 - A light push of the stick makes the hero walk slowly instead of stuttering on the spot (Controls > Walk on a light
   tilt, on by default).
 - (v1.10.0) Everything below.
@@ -302,6 +335,10 @@ Earlier releases: see [CHANGELOG.md](CHANGELOG.md).
 
 Later starts go straight into the game.
 
+**With RecompLauncher:** install Diablo III Recomp in [RecompLauncher](https://recomplauncher.com), choose the same files on
+its setup screen and press Play. Your files stay where they are. The launcher keeps the game's data in its own folder
+(`recompdata`), not in `data`: to bring heroes from a copy you already play, copy your `data\save` folder there.
+
 ## Updating to a new version
 Everything of yours (saves, settings, the unpacked game, DLC and voice packs) is in the `data` folder, so you keep
 that and replace the rest (GitHub #32):
@@ -343,7 +380,7 @@ The name the main menu shows for you is your Windows user name. To show another 
 - The game from the title screen on: hero creation, the campaign and saves
 - Couch co-op: extra controllers join from the main menu (Multiplayer > Extra controllers join as players 2-4 turns
   that off for playing alone)
-- Internal resolution from native and 720p up to 8K; FSR 1 upscaling with sharpening; SMAA
+- Internal resolution from native and 720p up to 8K, with a 50-150% scale; FSR 1 upscaling with sharpening; SMAA
 - 60 and 120 fps
 - Ultrawide screens (Video > Aspect ratio > Fill window)
 - Mouse (Controls > Mouse), LAN play between PCs on your home network
@@ -467,10 +504,11 @@ A save editor for this recomp and for Switch saves comes with each release as an
 - Unzip it anywhere. It's a portable folder, so its settings stay in a `data` folder next to the exe.
 - Put the folder next to `Diablo3Recomp.exe`, or point it at your install with **Recomp Folder**, and it opens your save and finds the game's item pictures by itself.
 - Swap weapons and armor, find any item and equip it, transmog and dye, add sockets and gems, edit gold, paragon and stash space. Every save is backed up before it's written.
+- Sockets: 3 at most, with 3 gems, like the game. The number is the total, including a socket the item already has.
 - Switch saves work too (export them with JKSV, or use an emulator's save folder). The README.txt in the zip explains both ways.
 - Made for Diablo III: Eternal Collection 2.7.7. Item names and pictures are read from your own game files, and save fields it doesn't know are kept as they are.
 
-Close the game before you save changes.
+Close the game before you save changes. The source code is in `source/save_editor`.
 
 Based on [D3StudioFork](https://github.com/god-jester/D3StudioFork) by jester, itself based on [D3Studio](https://github.com/Tonic-Box/D3Studio-Source) by TonicBox.
 

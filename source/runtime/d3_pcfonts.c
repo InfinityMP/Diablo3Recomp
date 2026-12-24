@@ -121,7 +121,11 @@ static uint8_t *read_ekey(Casc *c, const uint8_t *ekey, size_t *n) {
     FILE *f = fopen(path, "rb");
     if (!f) return NULL;
     uint8_t *raw = malloc(e->size);
+#ifdef _WIN32
+    bool ok = raw && _fseeki64(f, e->off, SEEK_SET) == 0 && fread(raw, 1, e->size, f) == e->size;
+#else
     bool ok = raw && fseeko(f, (off_t)e->off, SEEK_SET) == 0 && fread(raw, 1, e->size, f) == e->size;
+#endif
     fclose(f);
     uint8_t *out = ok ? blte(raw + 0x1e, e->size - 0x1e, n) : NULL;
     free(raw);

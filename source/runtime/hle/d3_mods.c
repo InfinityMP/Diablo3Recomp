@@ -108,7 +108,8 @@ static const struct { const char *label, *desc; } k_cheats[D3_CHEAT_COUNT] = {
     {"Auto Pickup", "Loot - gear and gems too - is picked up by walking near it."},
     {"God Mode", "Your hero can't be hurt or stopped (also infinite resource)."},
     {"Debug Flags", "The developers' flags: every hit critical and crushing, item details shown, and more."},
-    {"Equip In Any Slot", "Any item goes into any equipment slot."},
+    {"Equip In Any Slot", "The game accepts weapons, armor and jewelry in equipment slots they don't belong to. Its "
+                          "inventory screen still only offers items that fit the slot."},
     {"Challenge Rift Offline", "The weekly Challenge Rift without servers. Needs the rift files from d3hack in the "
                                "challenge_rifts folder (see the README)."},
     {"No Rift Close Timer", "A rift closes as soon as you turn it in at Orek, without the 30-second wait. "
@@ -406,6 +407,114 @@ enum { A_INVULNERABLE = 0x69, A_APS_TOTAL = 0xc9, A_IMMUNE_KNOCKBACK = 0x12d, A_
 // (+ the item's GBID, its legendary item level, the looter's level, "crafted": GitHub #31)
 enum { LS_GBID = 0x8, LS_ILVL = 0x1c, LS_LEVEL = 0x28, LS_IS_CRAFTER = 0x40, LS_CRAFTER_CHANCE = 0x64, LS_NO_ANCIENT = 0x68,
        LS_NO_PRIMAL = 0x6c, LS_ANCIENT_RANK = 0xd8 };
+
+// ACDInventoryItemAllowedInSlot(item ACD *, InventoryLocation * {container, slot, x, y}, skip requirements, swapping) -> a
+// game error, -1 = allowed. Equip In Any Slot (idea: d3hack EquipAny). (GitHub #72) It used to answer 0 for every place,
+// which is an error: the backpack, stash and equipment slots all refused their items at the hero's load, and the game
+// deletes a refused item that doesn't fit into the backpack. Now only the hero's own slots 1..13 are widened, for real
+// equipment (it fits at least one of them; no gems, potions, caches), and pickups and the hand rules keep the game's answer.
+// While a hero loads, equipment always goes back into the slot it was saved in, also with the switch (or Equip Same
+// Legendary Twice) turned off since: a refused one could take a saved backpack item's place, which the game then deletes.
+enum { F_IS_SOCKETABLE = 0x4f8770, GE_NONE = -1, GE_UNKNOWN = 25, GE_REQ_FIRST = 28, GE_REQ_LAST = 30, GE_TYPE_SLOT = 39,
+       GE_NO_ROOM = 40 };
+// (GitHub #71) An item saved with more gems than it has sockets (a save editor can make one). The game picks the extra gem
+// up into the backpack while the hero loads, but still counts it as a gem in the item. With 3 sockets that makes 4, and the
+// game sends the count with a hard limit of 3: it stops itself (error 0x1 in AttributeCompressorBoundedInt7). So:
+// - an extra gem that goes to the backpack is taken off that count: it is w24 of the item's sRestoreItem (main+0x492990),
+//   which the gem's own sRestoreItem has on its stack; the gem's frame is the one that returns to main+0x492eb8;
+// - an extra gem may land on the square of a backpack item that loads after it. The game would delete that item: the item
+//   replaces the gem instead (w22 of ACDInventoryAddToLocation = "remove what is there");
+// - an item never has more than 3 sockets either (the same limit).
+enum { A_SOCKETS = 0x187, MAX_SOCKETS = 3, F_ITEM_IN_SLOT = 0x488530 };
+static __thread uint32_t t_gem[32];  // (the extra gems of the last loads, ACD ids)
+static __thread unsigned t_gems;
+static bool is_extra_gem(uint32_t id) {
+    for (int i = 0; i < 32; i++)
+        if (t_gem[i] == id) return true;
+    return false;
+}
+static uint64_t extra_gem_frame(Cpu *c) {
+    uint64_t fp = c->x[29];
+    for (int i = 0; i < 12 && fp; i++) {
+        if (LD64(fp + 8) == MAIN + 0x492eb8) return fp;
+        uint64_t up = LD64(fp);
+        if (up <= fp) break;
+        fp = up;
+    }
+    return 0;
+}
+// an item without a free socket for its gem: "can the backpack take it" (ACDInventoryCanPickup)
+static bool extra_gem_pickup(Cpu *c, uint64_t addr) {
+    uint64_t item = c->x[0], fp = extra_gem_frame(c);
+    if (!fp) return false;
+    uint32_t id = LD32(item);
+    call_orig(c, addr);
+    if ((uint32_t)c->x[0] == 0xffffffffu && !is_extra_gem(id)) {
+        t_gem[t_gems++ % 32] = id;
+        ST32(fp - 0x30, LD32(fp - 0x30) - 1);
+        LOG("[d3mods] item %#x has no socket for its gem %#x: it goes to the backpack\n", LD32(LD64(fp - 0x28)), id);
+    }
+    return true;
+}
+// an item is put into its place (ACDInventoryAddToLocation)
+static void place_item(Cpu *c) {
+    uint64_t item = c->x[0], loc = c->x[1];
+    uint32_t slot = LD32(loc + 4);
+    bool load = (uint32_t)c->x[19] != 0;
+    Cpu saved = *c;
+    bool replace = load && slot == 0 && t_gems && is_extra_gem((uint32_t)gcall3(c, F_ITEM_IN_SLOT, loc, 0, 0));
+    *c = saved;
+    int32_t n = (int32_t)(uint32_t)gcall3(c, F_ATTRGETI, item, A_SOCKETS | 0xfffff000u, 0);
+    if (n > MAX_SOCKETS) {
+        gcall3(c, F_ATTRSETI, item, A_SOCKETS | 0xfffff000u, MAX_SOCKETS);
+        LOG("[d3mods] item %#x (slot %u) has %d sockets, the game allows %d\n", LD32(item), slot, n, MAX_SOCKETS);
+    }
+    *c = saved;
+    if (replace) {
+        c->x[22] = 1;
+        LOG("[d3mods] item %#x was saved at (%u, %u): it replaces the extra gem there\n", LD32(item), LD32(loc + 8), LD32(loc + 12));
+    }
+}
+static int equip_slot_check(Cpu *c, uint64_t addr) {
+    uint64_t item = c->x[0], loc = c->x[1], lr = c->x[30];
+    uint32_t slot = LD32(loc + 4), who = LD32(loc);
+    if (lr == MAIN + 0x48f094) place_item(c);
+    if (slot == 0 && lr >= MAIN + 0x490250 && lr < MAIN + 0x490ca8 && extra_gem_pickup(c, addr)) return 1;
+    if (slot < 1 || slot > 13) return 0;
+    bool load = lr == MAIN + 0x48f094 && (uint32_t)c->x[19] != 0;  // (ACDInventoryAddToLocation's "on hero load")
+    if (!load) {
+        if (!cheat(D3C_EQUIPANY)) return 0;
+        if (lr >= MAIN + 0x490250 && lr < MAIN + 0x490ca8) return 0;  // (ACDInventoryCanPickup)
+        if (lr >= MAIN + 0x48b620 && lr < MAIN + 0x48bd34) return 0;  // (sCheckForLeft / RightArmConflict)
+    }
+    call_orig(c, addr);
+    int err = (int32_t)(uint32_t)c->x[0];
+    if (err == GE_NONE || err == GE_UNKNOWN) return 1;
+    if (!load && err != GE_TYPE_SLOT && err != GE_NO_ROOM && !(err >= GE_REQ_FIRST && err <= GE_REQ_LAST)) return 1;
+    Cpu saved = *c;
+    bool ok = (uint32_t)gcall3(c, F_ISPLAYER, who, 0, 0) != 0 && (uint32_t)gcall3(c, F_IS_SOCKETABLE, item, 0, 0) == 0;
+    if (ok && err == GE_TYPE_SLOT) {
+        ok = false;
+        c->sp -= 0x20;
+        uint64_t at = c->sp;
+        for (uint32_t s = 1; s <= 13 && !ok; s++) {
+            ST32(at, who), ST32(at + 4, s), ST32(at + 8, 0), ST32(at + 12, 0);
+            c->x[0] = item, c->x[1] = at, c->x[2] = 1, c->x[3] = 1;
+            call_orig(c, addr);
+            int e = (int32_t)(uint32_t)c->x[0];
+            ok = e != GE_TYPE_SLOT && e != GE_UNKNOWN;
+        }
+    }
+    *c = saved;
+    if (ok) c->x[0] = 0xffffffffu;
+    static int logged;
+    if (getenv("D3_MODS_LOG") && logged < 60) {
+        logged++;
+        LOG("[d3mods] item %#x in slot %u%s: the game says %d -> %s\n", LD32(item), slot, load ? " (hero load)" : "", err,
+            ok ? "allowed" : "refused");
+    }
+    return 1;
+}
 
 // d3hack _lobby.hpp FlagsAreFun
 static void flags_are_fun(void) {
@@ -926,11 +1035,7 @@ int d3_mods_fn(Cpu *c, uint64_t addr) {
         s_set(c, 0, r * g_atk);
         return 1;
     }
-    case MAIN + F_INSLOT:  // d3hack EquipAny: ACDInventoryItemAllowedInSlot -> no error
-        if (!cheat(D3C_EQUIPANY)) return 0;
-        call_orig(c, addr);
-        c->x[0] = 0;
-        return 1;
+    case MAIN + F_INSLOT: return equip_slot_check(c, addr);
     case MAIN + F_ANCIENT: {  // LootRollForAncientLegendary(LootSpecifier *, ACDID looter)
         if (!g_loot) return 0;
         uint64_t spec = c->x[0];
@@ -2092,8 +2197,10 @@ static void tour_cube(Cpu *c, uint32_t acd, uint64_t rows, uint32_t n, int ow) {
     uint32_t world = LD32(pacd + ACD_WORLD);
     if (phase == 0) {
         for (uint32_t i = 0; i < n; i++)
-            if ((int32_t)LD32(rows + (uint64_t)i * WP_ROW) == 200 && tour_row_ok(c, rows, i, ow)) {
-                LOG("[tour] cube: to the Act III town (waypoint %u)\n", i);
+            // (D3_TOUR_ACT=<0, 100, 200, 400>: another act's town)
+            if ((int32_t)LD32(rows + (uint64_t)i * WP_ROW) == (getenv("D3_TOUR_ACT") ? atoi(getenv("D3_TOUR_ACT")) : 200) &&
+                tour_row_ok(c, rows, i, ow)) {
+                LOG("[tour] cube: to that act's town (waypoint %u)\n", i);
                 gcall3(c, F_WARP_WP, acd, 0xffffffffu, i);
                 break;
             }
@@ -2105,6 +2212,32 @@ static void tour_cube(Cpu *c, uint32_t acd, uint64_t rows, uint32_t n, int ow) {
     const char *other = getenv("D3_TOUR_ACTOR");  // (another actor of the Act III town instead, e.g. the Mystic: no
     if (other) names[0] = other, names[1] = names[2] = NULL;  //  materials change)
     uint64_t cube = 0;
+    // (D3_TOUR_GIZMO=<type hex> (GitHub #68): the first gizmo of that type instead, e.g. the Altar of Rites; with the
+    // game's own "hidden" and "disabled" answers and whether the game is seasonal, main+0x4c8df0)
+    const char *gz = getenv("D3_TOUR_GIZMO");
+    if (gz) {
+        uint32_t type = (uint32_t)strtoul(gz, NULL, 16);
+        // (the powers the game's community buffs put on a hero, main+0x800700: GlobalSNOGet 0x4e5f50, PowerAPI_BuffFindOnACD
+        // 0x98ff60, -1: not there)
+        for (int k = 0; k < 2; k++) {
+            uint32_t pw = (uint32_t)gcall3(c, 0x4e5f50, 0x61a + k, 0, 0);
+            LOG("[tour] %s power %#x on the hero: %d\n", k ? "Nesting Portals" : "Dark Alchemy", pw,
+                (int32_t)gcall3(c, 0x98ff60, pw, pacd, 0xffffffffu) != -1);
+        }
+        other = gz, names[0] = names[1] = names[2] = NULL;
+        it[0] = 0xffff, it[1] = 0;
+        for (int k = 0; k < 0x10000 && !cube; k++) {
+            uint64_t a = gcall3(c, F_ACTOR_NEXT, (uint64_t)(uintptr_t)it, 0, 0);
+            if (!a) break;
+            uint64_t ad = tour_actor_acd(c, a);
+            if (!ad || LD32(ad + ACD_WORLD) != world || LD32(ad + ACD_GIZMO) != type) continue;
+            uint32_t id = LD32(a + ACTOR_ACD);
+            LOG("[tour] gizmo type %#x: ACD %#x actor SNO %#x hidden %d disabled %d, seasonal game %d\n", type, id,
+                LD32(a + ACTOR_SNO), (int)(gcall3(c, F_ACTOR_HIDDEN, id, 0, 0) & 1),
+                (int)(gcall3(c, F_GIZMO_DISABLED, id, 0, 0) & 1), (int)(gcall3(c, 0x4c8df0, 0, 0, 0) & 1));
+            cube = ad;
+        }
+    }
     for (int ni = 0; ni < 3 && !cube; ni++) {
         if (!names[ni]) continue;
         uint32_t sno = (uint32_t)gcall3(c, F_SNO_BY_NAME, 1, (uint64_t)(uintptr_t)names[ni], 0);
@@ -2783,8 +2916,34 @@ static void tristram_pump(void) {
     if (M32(V_ANNIV_STATUS + 0xb0) == 0xffffffffu) M32(V_ANNIV_STATUS + 0xb0) = 1;
 }
 
+// D3_TEST_FANFARE=<frame>[:<n>[:m]] (GitHub #70): from that frame, n (default 1) achievement banners, as when the server
+// says one was earned in a one-player game: FanfareManager::SendFanfare(manager, achievement id, 0, NULL) on the game's
+// main thread; ":m": the small messages of co-op instead (DisplayFanfareForPlayer(manager, player 0, id)). Ids: the first
+// ones the game's own list knows (74987243307000 on). They are only shown, nothing is earned.
+static void fanfare_test(Cpu *c) {
+    extern uint64_t renderer_present_count(void);
+    static long at = -1;
+    if (at < 0) at = getenv("D3_TEST_FANFARE") ? atol(getenv("D3_TEST_FANFARE")) : 0;
+    if (!at || (long)renderer_present_count() < at) return;
+    at = 0;
+    const char *p = strchr(getenv("D3_TEST_FANFARE"), ':');
+    int n = p ? atoi(p + 1) : 1, shown = 0, small = p && strstr(p, ":m") != NULL;
+    uint64_t mgr = LD64(M64(0x114d080)), ach = LD64(M64(0x114a840) + 0x2318);
+    if (!mgr || !ach) { LOG("[d3mods] test: no pop-ups (manager %d, achievements %d)\n", mgr != 0, ach != 0); return; }
+    static Cpu saved;
+    saved = *c;
+    for (uint64_t id = 74987243307000ull; id < 74987243313000ull && shown < n; id++) {
+        if (!gcall3(c, 0x729990, ach, id, 0)) continue;
+        if (small) gcall3(c, 0x163820, mgr + 0xd18, 0, id);
+        else c->x[3] = 0, gcall3(c, 0x163c40, mgr + 0xd18, id, 0);
+        LOG("[d3mods] test: pop-up for achievement %llu\n", (unsigned long long)id), shown++;
+    }
+    LOG("[d3mods] test: %d pop-up(s) asked for\n", shown);
+    *c = saved;
+}
 void d3_mods_pump(Cpu *c) {
     init();
+    fanfare_test(c);
     if (g_settings.d3_extras & D3X_TRISTRAM) tristram_pump();
     quit_save_pump(c);
     autosave_pump(c);

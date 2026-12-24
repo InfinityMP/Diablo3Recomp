@@ -34,6 +34,7 @@ typedef struct {
     bool fullscreen;     // (display_mode != DISPLAY_WINDOWED, kept for the code that only asks "full screen?")
     int display_mode;    // DISPLAY_*: windowed, borderless (full screen at the desktop's mode), exclusive full screen
     int res_mode;        // RES_MATCH, 1..4 (N x the Switch's 1080p), RES_DYNAMIC, RES_Q75/50/25 (share of the display)
+    int d3_res_scale;    // Diablo III: Video > Resolution scale, 50..150 % of res_mode's size (GitHub #70; nvn/output_scale.c)
     bool res_auto;       // never chosen: the default for this GPU (settings_resolve_defaults); saved as "auto"
     int upscaler;        // UPSCALE_*: how a lower internal resolution reaches the window (MetalFX: macOS, FSR 1: Windows)
     bool upscaler_auto;  // never chosen: the default for this GPU (settings_resolve_defaults); saved as "auto"

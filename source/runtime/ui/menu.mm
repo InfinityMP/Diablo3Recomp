@@ -721,6 +721,7 @@ static void drain_events(ImGuiIO &io) {
 }
 
 extern "C" void renderer_get_scale(float *sx, float *sy);
+extern "C" int output_scale_lines(double dw, double dh, int *w);  // (nvn/output_scale.c)
 extern "C" int input_pad_family(void);  // runtime/hle/input.c
 extern "C" double output_scale_dynamic_factor(void);
 
@@ -856,6 +857,15 @@ static void tab_display(void) {
                               "edges. The bigger, the stronger the graphics card it needs.");
         if (opt_choice("Internal resolution", &ri, res, NRES, rdef, d, false))
             g_settings.res_mode = res_mode[ri], g_settings.res_auto = false;
+    }
+    if (game_is_d3()) {  // (GitHub #70, the tester 2026-12-23 "add the slider": 50-150% of the size above, 540 lines to 8K)
+        ImVec2 ds = ImGui::GetIO().DisplaySize;
+        int w = 0, h = output_scale_lines(ds.x, ds.y, &w);
+        char d[400];
+        snprintf(d, sizeof d, "Draws the game smaller or larger than the size above. Under 100%%: faster, softer. Over "
+                              "100%%: smoother edges, needs a stronger graphics card. 540 lines at least, 8K at "
+                              "most.\n\nDrawn at %d x %d now.", w, h);
+        opt_int("Resolution scale", &g_settings.d3_res_scale, 50, 150, 5, 100, "%d%%", d);
     }
     // (Diablo III: no Upscaler / Sharpening / Game blur filter / Anti-aliasing rows - fixed at the values that looked
     // best, settings_apply_game_fixed - and frame rates 60 / 120; the tester 2026-11-15. D3_VIDEO_ALL=1: every row)
@@ -1597,11 +1607,14 @@ static void tabs_body(float scale, bool in_game, void (*prelaunch)(float)) {
     if (switching && game_is_d3()) first_row_after_switch = 1, g_no_fresh_tab = g_tab_request;  // (the new page shows
         // a frame or two later; the cursor is put on its first row meanwhile, so it isn't "fresh" when it does: the
         // next Down goes on to the second row - the tester 2026-11-15, Down needed twice after L1 / R1)
-    bool down = !any_popup && !typing && (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown) ||
-                                          ImGui::IsKeyPressed(ImGuiKey_GamepadLStickDown) ||
-                                          ImGui::IsKeyPressed(ImGuiKey_DownArrow));
-    bool up = !any_popup && !typing && (ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp) ||
-                                        ImGui::IsKeyPressed(ImGuiKey_GamepadLStickUp) || ImGui::IsKeyPressed(ImGuiKey_UpArrow));
+    // (held: on the same clock as ImGui's own moves, or both would step - each at its own rate)
+    auto vertical = [](ImGuiKey key) {
+        return ImGui::IsKeyPressed(key, ImGuiInputFlags_Repeat | ImGuiInputFlags_RepeatRateNavMove, ImGuiKeyOwner_Any);
+    };
+    bool down = !any_popup && !typing && (vertical(ImGuiKey_GamepadDpadDown) || vertical(ImGuiKey_GamepadLStickDown) ||
+                                          vertical(ImGuiKey_DownArrow));
+    bool up = !any_popup && !typing && (vertical(ImGuiKey_GamepadDpadUp) || vertical(ImGuiKey_GamepadLStickUp) ||
+                                        vertical(ImGuiKey_UpArrow));
     // The first Down on a page just switched to (L / R, a click or A on a tab, the menu opening), or Down with the
     // cursor on the tab bar: the page's first enabled row, top to bottom - never ImGui's pick from wherever its cursor
     // was (a row of the page before, the tab bar's x). Option rows take it (opt_focus_first); a page without them gets
@@ -1886,6 +1899,12 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
 #endif
     ImGui::SetCurrentContext(g_ctx);
     ImGuiIO &io = ImGui::GetIO();
+    // Holding Up / Down: a row every 0.125 s after 0.29 s (ImGui's moves take 0.72 of the delay and 0.8 of the rate; its
+    // defaults gave 25 rows a second, and the move sound only played for the first - the tester 2026-12-24). The option rows'
+    // own steps below use the same clock; typing keeps ImGui's, Left / Right on a value its own (option_rows.mm).
+    bool text_keys = ui_text_busy();
+    io.KeyRepeatDelay = text_keys ? 0.275f : 0.400f;
+    io.KeyRepeatRate = text_keys ? 0.050f : 0.15625f;
     io.DisplaySize = ImVec2((float)tw, (float)th);
     io.DisplayFramebufferScale = ImVec2(1, 1);
     static double last;

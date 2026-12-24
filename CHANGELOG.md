@@ -2,12 +2,81 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
-## v1.10.2 (2026-12-21)
+## InfinityMP's version
 
-InfinityMP's version, based on 1.10.1.
+This fork has the same version numbers as the original, and every release of it has everything in the original's release
+of that number, plus:
 
-- "Restart Now" in the settings keeps a mod working: a game that a mod's starter started is started again by it (`D3_RESTART_EXIT`).
-- A launcher can give the player's name (`D3_PLAYER_NAME`), which goes before `player_name` and the computer's user name.
+- **Mods** (`D3_MOD`, `runtime/mod_api.h`): a mod can answer the game's online services. Diablo3MP plays online with it.
+  (Offered to the original: retrogameworld/Diablo3Recomp#74.)
+- **Native Linux**: the setup runs on Linux too, and each release has a Linux zip with its starter. (Offered to the
+  original: retrogameworld/Diablo3Recomp#75.)
+- **For a mod's starter or launcher:** `--d3-check` (is the game ready to start? exit code 0 / 3); started with
+  `RECOMPLAUNCHER=1` the starter shows no window, and ends with exit code 75 if the game has to be set up first;
+  "Restart Now" in the settings leaves the restart to that starter (`D3_RESTART_EXIT`); the player's name from it
+  (`D3_PLAYER_NAME`); with `D3_SETUP_OUT` set, errors go to it instead of a message box.
+
+The fork's own release 1.10.2 (2026-12-21) was the original's 1.10.1 with these. Its number is also used by the
+original's 1.10.2 below, a different release.
+
+## v1.12.1 (2026-12-24)
+Scrolling in the Custom Settings menu.
+
+- **Holding Up or Down in Custom Settings** went through the rows far too fast (up to 25 a second), skipped rows, and the
+  scroll sound stopped after the first ones. It now goes through 8 rows a second, one after another, each with its sound.
+  Holding Left or Right on a value is as fast as before.
+
+- Also has everything in v1.12.0 below.
+
+## v1.12.0 (2026-12-24)
+Diablo III Recomp can now be installed and started from RecompLauncher. Started by itself, it works as before.
+
+- **RecompLauncher support:** [RecompLauncher](https://recomplauncher.com) asks for your base game NSP, your update 2.7.7
+  NSP, your prod.keys and (optional) DLC and voice pack NSPs, sets the game up without a window and starts it. Display
+  mode, frame rate, camera zoom-out and Show FPS can be changed in the launcher too. Added by Xarishark. (#55)
+- **Started from RecompLauncher,** the game keeps everything (the unpacked game, saves, settings, logs) in the launcher's
+  own folder for it (`recompdata`) instead of `data`. If you already play without the launcher, the launcher sets the game
+  up again in its folder; copy your saves over from `data\save` to keep your heroes there.
+- **DLC NSPs without a ticket** are now also recognised by the setup when their name has the ID without brackets
+  (`01001B300B9BF064.nsp`).
+
+- Also has everything in v1.11.1 below.
+
+## v1.11.1 (2026-12-24)
+Two fixes for lost gear and a crash: the Equip In Any Slot cheat, and items with more gems than sockets.
+
+- **Cheats > Equip In Any Slot** emptied the hero: with it on, the game refused every saved item when the hero loaded.
+  What didn't fit into the backpack was deleted, and the next save made that permanent. Your gear, backpack and stash
+  now load as they were saved. Gear a save editor put in an unusual slot stays there, with the cheat on or off. If you
+  lost items to this, load a backup from before you turned the cheat on. (#72)
+- **More gems than sockets:** a weapon with 4 gems, made in a save editor, stopped the game right after loading the hero.
+  Now the hero loads and a gem without a socket goes to the backpack. If another saved item belongs in that place, the
+  item stays and the extra gem is removed. (#71)
+- **Save editor (D3 Studio Recomp v0.4.10):** an item can have 3 sockets and 3 gems at most, and a 4th gem is refused with
+  a message. Its source code is now in `source/save_editor`. (#71)
+
+- Also has everything in v1.11.0 below.
+
+## v1.11.0 (2026-12-23)
+A slider for the size the game is drawn at, in steps of 5%.
+
+- **Video > Resolution scale** (100% by default, as before): 50% to 150% of the Internal resolution above it. Under 100%
+  is faster and softer, for weaker PCs. Over 100% has smoother edges and needs a stronger graphics card. The menu shows
+  the size it comes to. It applies right away, a moment after you stop moving it. It never goes under 540 lines (text
+  is hard to read below that) or over 8K. (#70)
+
+- Also has everything in v1.10.2 below.
+
+## v1.10.2 (2026-12-23)
+Two fixes: thin dark lines on the ground with ambient occlusion, and the bumpers in menus under an achievement banner.
+
+- **Ambient occlusion:** where two pieces of ground meet with a tiny step in height, the shading drew a thin dark line
+  that flickered as you moved (seen in the Weeping Hollow). Steps that small no longer count as walls. The shading
+  around walls, objects, heroes and monsters stays. (#67)
+- **Achievement banner:** while the banner was on the screen, the right bumper stopped changing tabs in the inventory
+  and other menus, because the controls had switched to the ones for play. Now an open menu keeps its controls. (#70)
+
+- Also has everything in v1.10.1 below.
 
 ## v1.10.1 (2026-12-20)
 A light push of the stick makes the hero walk slowly instead of stuttering on the spot.

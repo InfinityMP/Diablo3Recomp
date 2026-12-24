@@ -10,6 +10,7 @@
 //                  The render targets stay allocated at the Match display size (ax, ay) and the frame is drawn into
 //                  their top-left part at (sx, sy): no reallocation at a step, so no hitch (each step reallocated
 //                  every screen-sized texture before: ~325 ms on an M3 Max, seconds at 4K on Vulkan, issue #100).
+//   Diablo III's Resolution scale (GitHub #70): 50-150% of any of these but Dynamic, 540 lines to 8K (scale_height)
 // Test overrides: LARECOMP_SCALE=<f> (render height = 1080 x f), LARECOMP_WIDE_TEST=<f> (forced shape),
 // LARECOMP_DYN_TEST=<f> (Dynamic pinned at factor f of the allocation: shots at a fixed part), LARECOMP_DYN_START=<f>
 // (Dynamic starts at factor f).
@@ -431,6 +432,39 @@ void output_scale_log(unsigned long long frame, double dw, double dh, const OutS
     psx = o->sx, psy = o->sy, pdw = dw, pdh = dh;
 }
 
+// The render height in units of 1080 lines; native: Match display's. The Resolution scale (Diablo III, GitHub #70)
+// multiplies the chosen size, down to 540 lines (at 360 the game's letters lose strokes) and up to 8K (4320 lines, the
+// largest size in the list: more only ran out of GPU memory).
+#define SCALE_MIN 0.5
+#define SCALE_MAX 4.0
+static double scale_height(int mode, double native, int pct) {
+    double h = mode == RES_P720 ? 720 / 1080.0 : mode == RES_P1440 ? 1440 / 1080.0
+             // (1x on an integrated GPU drew 720p - not for Diablo III, whose menu names 1x "1080p" and has its own 720p)
+             : mode >= 1 && mode <= 8 ? (mode == 1 && g_gpu_integrated && !game_is_d3() ? 720 / 1080.0 : mode)
+             : native * (mode == RES_Q75 ? 0.75 : mode == RES_Q50 ? 0.5 : mode == RES_Q25 ? 0.25 : 1);
+    if (!game_is_d3() || mode == RES_DYNAMIC || pct == 100) return h;
+    double s = h * pct / 100.0;
+    return pct > 100 ? fmax(h, fmin(s, SCALE_MAX)) : fmin(h, fmax(s, SCALE_MIN));
+}
+// The Resolution scale in use: a change waits until the slider has rested for 0.4 s. Each size allocates every
+// screen-sized image again (a hitch), and holding left / right passes many sizes.
+static int scale_pct(double now) {
+    static int cur, want;
+    static double at;
+    int v = g_settings.d3_res_scale;
+    if (!cur) cur = want = v;
+    if (v != want) want = v, at = now;
+    if (cur != want && now - at >= 0.4) cur = want;
+    return cur;
+}
+int output_scale_lines(double dw, double dh, int *w) {
+    extern float d3_base_aspect(void);
+    double a = game_is_d3() ? d3_base_aspect() : 16.0 / 9.0;
+    double lines = 1080 * scale_height(g_settings.res_mode, fmin(dw / (1080.0 * a), dh / 1080.0), g_settings.d3_res_scale);
+    if (w) *w = (int)lround(lines * a);
+    return (int)lround(lines);
+}
+
 void output_scale(double dw, double dh, bool reshape_allowed, double now, double game_ms, double win_ms, OutScale *o) {
     // (Diablo III Fill window: the game draws W x 900 - hle/widescreen.c - so its box in the window has that shape)
     extern float d3_base_aspect(void);
@@ -447,30 +481,24 @@ void output_scale(double dw, double dh, bool reshape_allowed, double now, double
     int mode = g_settings.res_mode;
     // The user changed a setting that changes the GPU's load (the menu, the start screen; Dynamic's own steps are g_dyn,
     // not a setting): the frame pacer's 30 fps hold and backoff were learned under the old load (pace.c).
-    static int p_mode = -1, p_ups, p_aa;
+    static int p_mode = -1, p_ups, p_aa, p_pct;
+    const int pct = scale_pct(now);
     if (p_mode >= 0) {
         extern void pace_settings_changed(const char *what);
-        if (mode != p_mode) pace_settings_changed("resolution");
+        if (mode != p_mode || pct != p_pct) pace_settings_changed("resolution");
         else if (g_settings.upscaler != p_ups) pace_settings_changed("upscaler");
         else if (g_settings.antialias != p_aa) pace_settings_changed("anti-aliasing");
     }
-    p_mode = mode, p_ups = g_settings.upscaler, p_aa = g_settings.antialias;
+    p_mode = mode, p_pct = pct, p_ups = g_settings.upscaler, p_aa = g_settings.antialias;
     if (forced > 0) h = forced;
-    else if (mode == RES_P720) h = 720 / 1080.0;
-    else if (mode == RES_P1440) h = 1440 / 1080.0;
-    // (1x on an integrated GPU drew 720p - not for Diablo III, whose menu names 1x "1080p" and has its own 720p)
-    else if (mode >= 1 && mode <= 8) h = mode == 1 && g_gpu_integrated && !game_is_d3() ? 720 / 1080.0 : mode;
     else {
-        h = reshape ? dh / 1080.0 : fit;  // Match display
+        h = scale_height(mode, reshape ? dh / 1080.0 : fit, pct);
         if (mode == RES_DYNAMIC) {
             static double pinned = -1;
             if (pinned < 0) pinned = getenv("LARECOMP_DYN_TEST") ? atof(getenv("LARECOMP_DYN_TEST")) : 0;
             if (pinned > 0) dyn = pinned;
             else { dyn_update(now, game_ms, win_ms, h * 1080); dyn = g_dyn; }
         }
-        else if (mode == RES_Q75) h *= 0.75;
-        else if (mode == RES_Q25) h *= 0.25;
-        else if (mode == RES_Q50) h *= 0.5;
     }
     // Diablo III draws its 3D at 1600x900 (900 lines), not Link's Awakening's 1080: the scale is applied to the game's own
     // targets, so "1440p" came out as 1200 lines and 4K as 1800 (the tester, 2026-11-14: 1440p looked blurry). 1080 / 900.

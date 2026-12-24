@@ -63,6 +63,7 @@ Settings g_settings = {
     .gtao = 0,
     .d3_look_strength = 100,
     .d3_zoom = 100,
+    .d3_res_scale = 100,
     .frame_rate = 60,
     .game_fxaa = 0,
     .upscaler_auto = true,
@@ -226,11 +227,12 @@ static void safe_start_apply(int failed) {
     g_settings.frame_rate = 60;
     g_settings.gtao = 0;
     g_settings.d3_zoom = 100;
+    g_settings.d3_res_scale = 100;
     g_settings.hd_textures = 1;
     g_settings.ps4_textures = 0;  // (the larger textures need more memory)
     g_settings.d3_shadows = 0;
     LOG("[settings] SAFE START: the last %d starts didn't get going, so the display settings are back to their defaults "
-        "(Borderless windowed, Internal resolution auto, 60 fps, Ambient Occlusion Off, Camera zoom 100%%, PS4 textures and Sharper shadows Off); the old "
+        "(Borderless windowed, Internal resolution auto, Resolution scale 100%%, 60 fps, Ambient Occlusion Off, Camera zoom 100%%, PS4 textures and Sharper shadows Off); the old "
         "settings are in %s\n", failed, bak);
 }
 
@@ -323,6 +325,10 @@ void settings_load(void) {
         else if (!strcmp(key, "d3_shadows")) g_settings.d3_shadows = atoi(val) != 0;
         else if (!strcmp(key, "d3_coop_effects")) g_settings.d3_coopfx = atoi(val) != 0;
         else if (!strcmp(key, "d3_text_size")) { int v = atoi(val); g_settings.d3_text_size = v < 0 ? 0 : v > 2 ? 2 : v; }
+        else if (!strcmp(key, "resolution_scale")) {  // (steps of 5)
+            int v = (atoi(val) + 2) / 5 * 5;
+            g_settings.d3_res_scale = v < 50 ? 50 : v > 150 ? 150 : v;
+        }
         else if (!strcmp(key, "d3_zoom")) { int v = atoi(val); g_settings.d3_zoom = v < 100 ? 100 : v > 140 ? 140 : v; }
         else if (!strcmp(key, "anisotropic")) { int v = atoi(val); g_settings.aniso = v >= 16 ? 16 : v >= 8 ? 8 : v >= 4 ? 4 : v >= 2 ? 2 : 0; }
         else if (!strcmp(key, "d3_look")) { int v = atoi(val); g_settings.d3_look = v < 0 ? 0 : v > 7 ? 7 : v; }
@@ -492,6 +498,7 @@ static bool settings_write(const char *path) {
     fprintf(f, "frame_rate = %d\n", g_settings.frame_rate);
     fprintf(f, "game_fxaa = %d\n", g_settings.game_fxaa);
     fprintf(f, "resolution = %s\n", g_settings.res_auto ? "auto" : res_name(g_settings.res_mode));
+    fprintf(f, "resolution_scale = %d\n", g_settings.d3_res_scale);
     fprintf(f, "inv_keys = %d\n", g_settings.inv_keys);
     fprintf(f, "dpad_move = %d\n", g_settings.dpad_move);
     fprintf(f, "key_stick_smooth = %d\n", g_settings.key_stick_smooth);
