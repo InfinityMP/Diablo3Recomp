@@ -2,6 +2,20 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.12.0 (2026-12-24)
+Diablo III Recomp can now be installed and started from RecompLauncher. Started by itself, it works as before.
+
+- **RecompLauncher support:** [RecompLauncher](https://recomplauncher.com) asks for your base game NSP, your update 2.7.7
+  NSP, your prod.keys and (optional) DLC and voice pack NSPs, sets the game up without a window and starts it. Display
+  mode, frame rate, camera zoom-out and Show FPS can be changed in the launcher too. Added by Xarishark. (#55)
+- **Started from RecompLauncher,** the game keeps everything (the unpacked game, saves, settings, logs) in the launcher's
+  own folder for it (`recompdata`) instead of `data`. If you already play without the launcher, the launcher sets the game
+  up again in its folder; copy your saves over from `data\save` to keep your heroes there.
+- **DLC NSPs without a ticket** are now also recognised by the setup when their name has the ID without brackets
+  (`01001B300B9BF064.nsp`).
+
+- Also has everything in v1.11.1 below.
+
 ## v1.11.1 (2026-12-24)
 Two fixes for lost gear and a crash: the Equip In Any Slot cheat, and items with more gems than sockets.
 
