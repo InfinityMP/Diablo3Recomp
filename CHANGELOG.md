@@ -2,6 +2,21 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
+## v1.11.1 (2026-12-24)
+Two fixes for lost gear and a crash: the Equip In Any Slot cheat, and items with more gems than sockets.
+
+- **Cheats > Equip In Any Slot** emptied the hero: with it on, the game refused every saved item when the hero loaded.
+  What didn't fit into the backpack was deleted, and the next save made that permanent. Your gear, backpack and stash
+  now load as they were saved. Gear a save editor put in an unusual slot stays there, with the cheat on or off. If you
+  lost items to this, load a backup from before you turned the cheat on. (#72)
+- **More gems than sockets:** a weapon with 4 gems, made in a save editor, stopped the game right after loading the hero.
+  Now the hero loads and a gem without a socket goes to the backpack. If another saved item belongs in that place, the
+  item stays and the extra gem is removed. (#71)
+- **Save editor (D3 Studio Recomp v0.4.10):** an item can have 3 sockets and 3 gems at most, and a 4th gem is refused with
+  a message. Its source code is now in `source/save_editor`. (#71)
+
+- Also has everything in v1.11.0 below.
+
 ## v1.11.0 (2026-12-23)
 A slider for the size the game is drawn at, in steps of 5%.
 

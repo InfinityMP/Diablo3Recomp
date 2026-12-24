@@ -1,0 +1,357 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="D3Studio.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="D3 Studio Recomp" Width="1560" Height="940" MinWidth="640" MinHeight="420" WindowStartupLocation="CenterScreen" Style="{StaticResource {x:Type Window}}" xmlns:d3studio="clr-namespace:D3Studio;assembly=D3StudioRecomp">
+  <ScrollViewer Name="RootScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <Grid Name="RootGrid" Margin="14,8,14,10">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+      <DockPanel Grid.Row="0">
+        <TextBlock DockPanel.Dock="Left" Text="D3 STUDIO" Style="{StaticResource AppTitle}" Margin="2,0,18,0" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" MaxWidth="560" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" MinWidth="10" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button Name="OpenFolderBtn" Content="Open Save Folder" Click="OpenFolder_Click" />
+          <ComboBox Name="FoundSaves" Grid.Column="1" MinWidth="180" Margin="8,0,0,0" ToolTip="Saves found on this PC: the recomp's own saves and Switch saves of emulators" SelectionChanged="FoundSaves_SelectionChanged">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Label}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ComboBox>
+          <Button Grid.Column="2" Content="↻" Style="{StaticResource Square}" Margin="6,0,0,0" ToolTip="Look for saves again" Click="Rescan_Click" />
+          <TextBlock Name="GameDataText" Grid.Column="4" Foreground="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,10,0" TextTrimming="CharacterEllipsis" Text="game data not loaded" />
+          <Button Grid.Column="5" Content="Recomp Folder" ToolTip="The Diablo III recomp folder: its saves, its game files and the live preview" Click="RecompFolder_Click" />
+          <Button Grid.Column="6" Content="Game Files" Margin="6,0,0,0" ToolTip="A RomFS folder of Diablo III 2.7.7 (with CPKs\CoreCommon.cpk), for item names and pictures" Click="GameFiles_Click" />
+        </Grid>
+      </DockPanel>
+      <Border Grid.Row="1" Style="{StaticResource Separator}" Margin="0,10,0,10" />
+      <Grid Row="2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="220" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="385" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Style="{StaticResource Panel}" Margin="0,0,10,0">
+          <DockPanel>
+            <TextBlock DockPanel.Dock="Top" Text="HEROES" Style="{StaticResource SectionHeader}" />
+            <TextBlock Name="SaveKindText" DockPanel.Dock="Top" Foreground="{StaticResource Label}" FontSize="12" Margin="0,-2,0,6" TextWrapping="Wrap" />
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+              <TextBlock Text="ACCOUNT" Style="{StaticResource SectionHeader}" Margin="0,4,0,4" />
+              <TextBlock Name="AccountSummary" Foreground="{StaticResource Label}" FontSize="12" TextWrapping="Wrap" LineHeight="18" />
+            </StackPanel>
+            <ListBox Name="HeroList" SelectionChanged="HeroList_SelectionChanged">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel>
+                    <TextBlock FontWeight="Bold" Foreground="{DynamicResource Strong}" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                    <TextBlock Foreground="{DynamicResource Label}" FontSize="12" TextWrapping="Wrap" Text="{Binding Sub}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+        <Border Grid.Column="1" Style="{StaticResource Panel}">
+          <TabControl Name="Tabs" SelectionChanged="Tabs_SelectionChanged">
+            <TabItem Header="GEAR">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" MinWidth="130" MaxWidth="190" />
+                  <ColumnDefinition Width="2*" MinWidth="200" />
+                  <ColumnDefinition Width="*" MinWidth="130" MaxWidth="190" />
+                </Grid.ColumnDefinitions>
+                <UniformGrid Name="LeftSlots" Grid.Column="0" Columns="1" />
+                <Border Grid.Column="1" Margin="10,0,10,5" Background="{StaticResource DollBg}" BorderBrush="{StaticResource FrameBrush}" BorderThickness="1.5" CornerRadius="3">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="*" />
+                      <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Name="PreviewArea" ClipToBounds="True">
+                      <Viewbox Name="DollView" Stretch="Uniform" Margin="6" Visibility="Collapsed">
+                        <Canvas Name="DollCanvas" Width="298" Height="426" RenderOptions.BitmapScalingMode="HighQuality">
+                          <Image Name="PortraitImage" Width="298" Height="426" Stretch="Fill" />
+                        </Canvas>
+                      </Viewbox>
+                      <StackPanel Name="PreviewPlaceholder" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="10,0">
+                        <Viewbox StretchDirection="DownOnly" MaxHeight="40">
+                          <TextBlock Name="PreviewClass" FontSize="28" FontFamily="{StaticResource TitleFont}" Foreground="#5A4426" />
+                        </Viewbox>
+                        <TextBlock Name="PreviewHint" Foreground="{StaticResource Label}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
+                      </StackPanel>
+                      <TextBlock Name="PreviewCaption" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="6,0,6,4" Foreground="{StaticResource Label}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                      <Border Name="LiveHostBorder" Visibility="Collapsed" />
+                    </Grid>
+                    <WrapPanel Grid.Row="1" HorizontalAlignment="Center" Margin="4,6,4,6">
+                      <CheckBox Name="LivePreviewCheck" Visibility="Collapsed" Content="Live" Margin="4,4,8,4" ToolTip="Animated preview: runs the Diablo III recomp hidden and shows your hero inside this window" Checked="LivePreview_Changed" Unchecked="LivePreview_Changed" />
+                      <Button Content="Swap Hands" Margin="4" ToolTip="Swap main hand and off-hand" Click="SwapHands_Click" />
+                      <Button Content="Unequip" Margin="4" ToolTip="Move the item in the selected slot to the backpack" Click="Unequip_Click" />
+                    </WrapPanel>
+                  </Grid>
+                </Border>
+                <UniformGrid Name="RightSlots" Grid.Column="2" Columns="1" />
+              </Grid>
+            </TabItem>
+            <TabItem Header="BACKPACK">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                  <Button Content="Equip" Click="EquipSelected_Click" />
+                  <Button Content="Move to Stash" Margin="10,0,0,0" Click="ToStash_Click" />
+                  <Button Content="Duplicate" Margin="10,0,0,0" Click="Dup1_Click" />
+                  <Button Content="×10" Margin="8,0,0,0" ToolTip="Make 10 copies" Click="Dup10_Click" />
+                  <Button Content="Delete" Margin="10,0,0,0" Click="Delete_Click" />
+                </StackPanel>
+                <ListBox Name="BackpackList" ItemTemplate="{DynamicResource ItemRowTemplate}" SelectionChanged="ItemList_SelectionChanged" />
+              </DockPanel>
+            </TabItem>
+            <TabItem Header="STASH">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+                  <TextBlock Text="Stash of" Style="{StaticResource FieldLabel}" />
+                  <ComboBox Name="StashPartition" Width="200" SelectionChanged="StashPartition_SelectionChanged" />
+                  <TextBlock Name="StashCount" Style="{StaticResource FieldLabel}" Margin="14,0,0,0" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+                  <Button Content="Move to Backpack" Click="ToBackpack_Click" />
+                  <Button Content="Duplicate" Margin="10,0,0,0" Click="Dup1_Click" />
+                  <Button Content="×10" Margin="8,0,0,0" Click="Dup10_Click" />
+                  <Button Content="×50" Margin="8,0,0,0" Click="Dup50_Click" />
+                  <Button Content="Delete" Margin="10,0,0,0" Click="Delete_Click" />
+                </StackPanel>
+                <ListBox Name="StashList" ItemTemplate="{DynamicResource ItemRowTemplate}" SelectionChanged="ItemList_SelectionChanged" />
+              </DockPanel>
+            </TabItem>
+            <TabItem Header="FOLLOWERS">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Foreground="{StaticResource Label}" Margin="0,0,0,10" TextWrapping="Wrap" Text="Gear of the Templar, Scoundrel and Enchantress. Select an item to edit it on the right." />
+                <ListBox Name="FollowerList" ItemTemplate="{DynamicResource ItemRowTemplate}" SelectionChanged="ItemList_SelectionChanged" />
+              </DockPanel>
+            </TabItem>
+            <TabItem Header="HERO">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="560" HorizontalAlignment="Left">
+                  <TextBlock Text="HERO" Style="{StaticResource SectionHeader}" />
+                  <Grid Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="130" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                      <RowDefinition />
+                      <RowDefinition />
+                      <RowDefinition />
+                      <RowDefinition />
+                      <RowDefinition />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
+                    <TextBox Name="HeroName" Grid.Column="1" Margin="0,4" MaxLength="12" LostFocus="HeroField_Changed" />
+                    <TextBlock Grid.Row="1" Text="Level" Style="{StaticResource FieldLabel}" />
+                    <TextBox Name="HeroLevel" Grid.Row="1" Grid.Column="1" Margin="0,4" Width="90" HorizontalAlignment="Left" LostFocus="HeroField_Changed" />
+                    <TextBlock Grid.Row="2" Text="Paragon" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                      <TextBox Name="HeroParagon" Width="90" LostFocus="HeroField_Changed" />
+                      <TextBlock Foreground="{StaticResource Label}" VerticalAlignment="Center" Margin="10,0,0,0" Text="shared by every hero of this stash" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="3" Text="Class" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Name="HeroClassText" Grid.Row="3" Grid.Column="1" Margin="0,8" Style="{StaticResource StrongText}" />
+                    <TextBlock Grid.Row="4" Text="Mode" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Name="HeroModeText" Grid.Row="4" Grid.Column="1" Margin="0,8" />
+                  </Grid>
+                  <StackPanel Orientation="Horizontal">
+                    <Button Content="Level 70" Click="Level70_Click" />
+                    <Button Content="Max Bounty Materials" Margin="10,0,0,0" Click="MaxMaterials_Click" />
+                  </StackPanel>
+                  <Border Style="{StaticResource Separator}" />
+                  <TextBlock Text="LEGENDARY POWERS (KANAI'S CUBE)" Style="{StaticResource SectionHeader}" />
+                  <ItemsControl Name="CubePowers" />
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="ACCOUNT">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="Game mode" Style="{StaticResource FieldLabel}" />
+                    <ComboBox Name="CurrencyPartition" Width="200" SelectionChanged="CurrencyPartition_SelectionChanged" />
+                  </StackPanel>
+                  <TextBlock Text="GOLD AND MATERIALS" Style="{StaticResource SectionHeader}" />
+                  <ItemsControl Name="CurrencyRows" />
+                  <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="99,999,999 Materials" ToolTip="So you can still pick some up in the game" Click="MaxMaterials_Click" />
+                    <Button Content="Max Gold" Margin="10,0,0,0" Click="MaxGold_Click" />
+                  </StackPanel>
+                  <Border Style="{StaticResource Separator}" />
+                  <TextBlock Text="STASH SPACE" Style="{StaticResource SectionHeader}" />
+                  <TextBlock Name="StashSizeText" Foreground="{StaticResource Label}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button Name="BiggerStashBtn" Content="Bigger Stash (420 squares)" ToolTip="The game throws away stash items that sit past the stash's size, so make room here before adding lots of items" Click="BiggerStash_Click" />
+                  </StackPanel>
+                  <Border Style="{StaticResource Separator}" />
+                  <TextBlock Text="COSMETICS" Style="{StaticResource SectionHeader}" />
+                  <TextBlock Name="CosmeticsText" Foreground="{StaticResource Label}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                  <StackPanel Orientation="Horizontal">
+                    <Button Content="Unlock All Wings, Pets, Pennants and Frames" Click="UnlockCosmetics_Click" />
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+            <TabItem Header="ABOUT">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+                  <TextBlock Name="AboutTitle" Text="D3 STUDIO RECOMP" Style="{StaticResource SectionHeader}" />
+                  <TextBlock TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{StaticResource Label}">Save editor for Diablo III: Eternal Collection 2.7.7: Nintendo Switch saves and the Diablo III recomp. Portable: it keeps its settings, item cache and backups in the "data" folder next to it.</TextBlock>
+                  <TextBlock Text="MADE BY" Style="{StaticResource SectionHeader}" />
+                  <TextBlock Margin="0,0,0,4" Style="{StaticResource StrongText}">retrogameworld</TextBlock>
+                  <TextBlock Margin="0,0,0,4">GitHub: <Hyperlink NavigateUri="https://github.com/retrogameworld" RequestNavigate="Link_Click">github.com/retrogameworld</Hyperlink></TextBlock>
+                  <TextBlock Margin="0,0,0,12">Reddit: <Hyperlink NavigateUri="https://www.reddit.com/user/evillurkz" RequestNavigate="Link_Click">u/evillurkz</Hyperlink></TextBlock>
+                  <TextBlock Text="CREDITS" Style="{StaticResource SectionHeader}" />
+                  <TextBlock TextWrapping="Wrap" Margin="0,0,0,4">Based on the ideas and save research of <Run FontWeight="Bold">D3StudioFork</Run> by <Run FontWeight="Bold">jester</Run>: <Hyperlink NavigateUri="https://github.com/god-jester/D3StudioFork" RequestNavigate="Link_Click">github.com/god-jester/D3StudioFork</Hyperlink></TextBlock>
+                  <TextBlock TextWrapping="Wrap" Margin="0,0,0,12">which is based on <Run FontWeight="Bold">D3Studio</Run> by <Run FontWeight="Bold">TonicBox</Run>: <Hyperlink NavigateUri="https://github.com/Tonic-Box/D3Studio-Source" RequestNavigate="Link_Click">github.com/Tonic-Box/D3Studio-Source</Hyperlink>. Thank you!</TextBlock>
+                  <TextBlock Text="TEXT SIZE" Style="{StaticResource SectionHeader}" />
+                  <TextBlock Name="TextSizeText" TextWrapping="Wrap" Foreground="{StaticResource Label}" Margin="0,0,0,6" />
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Button Content="Smaller" Click="TextSmaller_Click" />
+                    <Button Content="Bigger" Margin="10,0,0,0" Click="TextBigger_Click" />
+                    <Button Content="Like Windows" Margin="10,0,0,0" ToolTip="Follow Windows' text size (Settings, Accessibility, Text size)" Click="TextReset_Click" />
+                  </StackPanel>
+                  <TextBlock Text="GOOD TO KNOW" Style="{StaticResource SectionHeader}" />
+                  <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Label}">Item names and pictures are read from your own game files; none are included. Close the game before editing. The editor backs up the save every time it saves (Open Backups).</TextBlock>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+          </TabControl>
+        </Border>
+        <Border Grid.Column="2" Style="{StaticResource Panel}" Margin="10,0,0,0">
+          <TabControl Name="RightTabs">
+            <TabItem Header="FIND ITEMS">
+              <DockPanel Margin="0,8,0,0">
+                <TextBlock Name="FindHeader" DockPanel.Dock="Top" Text="Search every item of the game" Foreground="{StaticResource Label}" FontSize="12" Margin="0,0,0,6" />
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="130" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Name="FindBox" ToolTip="Search by name, e.g. wings, ring, Bul-Kathos" TextChanged="Find_Changed" />
+                  <ComboBox Name="FindFilter" Grid.Column="1" Margin="6,0,0,0" SelectionChanged="Find_Changed" />
+                </Grid>
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                  <CheckBox Name="FitsSlotCheck" Content="Fits the slot" IsChecked="True" Margin="0,0,18,6" Checked="Find_Changed" Unchecked="Find_Changed" />
+                  <CheckBox Name="ClassOnlyCheck" Content="Hero's class" IsChecked="True" Margin="0,0,18,6" Checked="Find_Changed" Unchecked="Find_Changed" />
+                  <CheckBox Name="LegendaryOnlyCheck" Content="Legendary / set" Margin="0,0,18,6" Checked="Find_Changed" Unchecked="Find_Changed" />
+                </WrapPanel>
+                <Grid DockPanel.Dock="Bottom" Margin="-5,7,-5,-5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Button Name="FindEquipBtn" Content="Equip" Style="{StaticResource Primary}" Margin="5" ToolTip="Put a new one in the selected slot (the old one goes to the backpack)" Click="FindEquip_Click" />
+                  <Button Grid.Column="1" Content="Transmog" Margin="5" ToolTip="Give the selected item this look" Click="FindTransmog_Click" />
+                  <Button Grid.Column="2" Content="To Backpack" Margin="5" Click="FindBackpack_Click" />
+                  <Button Grid.Row="1" Content="To Stash" Margin="5" Click="FindStash_Click" />
+                  <Button Grid.Row="1" Grid.Column="1" Content="Socket" Margin="5" ToolTip="Put this gem into the selected item" Click="FindSocket_Click" />
+                </Grid>
+                <TextBlock Name="FindEmpty" DockPanel.Dock="Bottom" Visibility="Collapsed" Foreground="{StaticResource Label}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+                <ListBox Name="FindResults" ItemTemplate="{DynamicResource FindRowTemplate}" MouseDoubleClick="FindResults_DoubleClick" />
+              </DockPanel>
+            </TabItem>
+            <TabItem Name="ItemTab" Header="SELECTED ITEM">
+              <ScrollViewer Name="ItemScroll" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                <StackPanel Name="ItemPanel" Margin="0,0,8,0">
+                  <TextBlock Name="ItemTitle" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" Text="Select a slot or an item" />
+                  <TextBlock Name="ItemSub" Foreground="{StaticResource Label}" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap" />
+                  <StackPanel Name="ItemFields">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="104" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                        <RowDefinition />
+                      </Grid.RowDefinitions>
+                      <TextBlock Text="Quality" Style="{StaticResource FieldLabel}" />
+                      <ComboBox Name="QualityBox" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3" SelectionChanged="Quality_Changed" />
+                      <TextBlock Grid.Row="1" Text="Transmog" Style="{StaticResource FieldLabel}" />
+                      <TextBlock Name="TransmogText" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                      <Button Grid.Row="1" Grid.Column="2" Content="×" Style="{StaticResource Square}" Margin="6,3,0,3" ToolTip="Remove the transmog" Click="ClearTransmog_Click" />
+                      <TextBlock Grid.Row="2" Text="Dye" Style="{StaticResource FieldLabel}" />
+                      <ComboBox Name="DyeBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,3" SelectionChanged="Dye_Changed" />
+                      <TextBlock Grid.Row="3" Text="Stack / rank" Style="{StaticResource FieldLabel}" />
+                      <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,3">
+                        <TextBox Name="StackBox" Width="110" ToolTip="Stack size (gems, materials, potions)" LostFocus="Numbers_Changed" />
+                        <TextBox Name="RankBox" Width="70" Margin="8,0,0,0" ToolTip="Legendary gem rank" LostFocus="Numbers_Changed" />
+                      </StackPanel>
+                      <TextBlock Grid.Row="4" Text="Flags" Style="{StaticResource FieldLabel}" />
+                      <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,3">
+                        <TextBox Name="FlagsBox" Width="90" ToolTip="Item flags (hex)" LostFocus="Numbers_Changed" />
+                        <TextBlock Text="Sockets" Style="{StaticResource FieldLabel}" Margin="12,0,6,0" />
+                        <TextBox Name="SocketsBox" Width="44" ToolTip="Number of sockets, 3 at most (adds or changes the Sockets affix)" LostFocus="Numbers_Changed" />
+                        <TextBlock Name="SeasonText" Visibility="Collapsed" />
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Text="AFFIXES" Style="{StaticResource SectionHeader}" Margin="0,12,0,6" />
+                    <ListBox Name="AffixList" MinHeight="60" MaxHeight="190" />
+                    <Grid Margin="0,6,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBox Name="AffixSearch" ToolTip="Type to find an affix, e.g. crit, dex, sockets" TextChanged="AffixSearch_TextChanged" />
+                      <Button Grid.Column="1" Content="Remove" Margin="6,0,0,0" Click="RemoveAffix_Click" />
+                    </Grid>
+                    <ListBox Name="AffixResults" MaxHeight="150" Margin="0,4,0,0" Visibility="Collapsed" ToolTip="Double-click to add" MouseDoubleClick="AffixResults_DoubleClick" />
+                    <TextBlock Text="SOCKETED" Style="{StaticResource SectionHeader}" Margin="0,12,0,6" />
+                    <ListBox Name="GemList" MinHeight="34" MaxHeight="100" />
+                    <Grid Margin="0,6,0,0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+                      <Button Content="Remove Gem" VerticalAlignment="Top" Click="RemoveGem_Click" />
+                      <TextBlock Grid.Column="1" Foreground="{StaticResource Label}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap" Text="To add: find a gem, press Socket." />
+                    </Grid>
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+          </TabControl>
+        </Border>
+      </Grid>
+      <Border Grid.Row="3" Style="{StaticResource Separator}" Margin="0,8,0,8" />
+      <Grid Row="4">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Name="StatusText" Foreground="{StaticResource Label}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button Content="Open Backups" Click="OpenBackups_Click" />
+          <Button Content="Reload" Margin="12,0,0,0" Click="Reload_Click" />
+          <Button Name="SaveBtn" Content="Save Changes" Style="{StaticResource Primary}" Margin="18,0,0,0" Width="170" Height="36" Click="Save_Click" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </ScrollViewer>
+</Window>

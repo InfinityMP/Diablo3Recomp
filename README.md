@@ -23,7 +23,14 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.11.0 (2026-12-23)
+## What's new in v1.11.1 (2026-12-24)
+- Fixed: the cheat Equip In Any Slot emptied the hero, the backpack and the stash when the hero loaded. (#72)
+- Fixed: an item with more gems than sockets (made in a save editor) stopped the game after loading. The extra gem now
+  goes to the backpack. (#71)
+- The save editor (v0.4.10) stops at 3 sockets and 3 gems per item, and its source code is in `source/save_editor`. (#71)
+- (v1.11.0) Everything below.
+
+### v1.11.0 (2026-12-23)
 - Video > Resolution scale: draw the game at 50% to 150% of the Internal resolution, in steps of 5% (100% by
   default). (#70)
 - (v1.10.2) Everything below.
@@ -463,10 +470,11 @@ A save editor for this recomp and for Switch saves comes with each release as an
 - Unzip it anywhere. It's a portable folder, so its settings stay in a `data` folder next to the exe.
 - Put the folder next to `Diablo3Recomp.exe`, or point it at your install with **Recomp Folder**, and it opens your save and finds the game's item pictures by itself.
 - Swap weapons and armor, find any item and equip it, transmog and dye, add sockets and gems, edit gold, paragon and stash space. Every save is backed up before it's written.
+- Sockets: 3 at most, with 3 gems, like the game. The number is the total, including a socket the item already has.
 - Switch saves work too (export them with JKSV, or use an emulator's save folder). The README.txt in the zip explains both ways.
 - Made for Diablo III: Eternal Collection 2.7.7. Item names and pictures are read from your own game files, and save fields it doesn't know are kept as they are.
 
-Close the game before you save changes.
+Close the game before you save changes. The source code is in `source/save_editor`.
 
 Based on [D3StudioFork](https://github.com/god-jester/D3StudioFork) by jester, itself based on [D3Studio](https://github.com/Tonic-Box/D3Studio-Source) by TonicBox.
 
