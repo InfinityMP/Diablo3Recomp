@@ -74,10 +74,10 @@
     },
     {
       "id": "frame_rate", "label": "Frame rate",
-      "help": "60 is recommended. 120 is experimental: moving characters can now and then show a double image.",
+      "help": "120 is smoother and needs a faster PC and a 120 Hz screen.",
       "choices": [
         { "label": "60", "set": { "frame_rate": "60" } },
-        { "label": "120 (experimental)", "set": { "frame_rate": "120" } }
+        { "label": "120", "set": { "frame_rate": "120" } }
       ],
       "defaults": { "frame_rate": "60" }
     },

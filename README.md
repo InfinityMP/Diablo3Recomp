@@ -25,7 +25,12 @@ The save editor that comes with each release (see [Save editor](#save-editor-d3-
 
 ![D3 Studio Recomp save editor](docs/images/save_editor.png)
 
-## What's new in v1.11.1 (2026-12-24)
+## What's new in v1.12.0 (2026-12-24)
+- RecompLauncher support: install, set up and start the game from [RecompLauncher](https://recomplauncher.com). Added by
+  Xarishark. Started by itself, the game works as before. (#55)
+- (v1.11.1) Everything below.
+
+### v1.11.1 (2026-12-24)
 - Fixed: the cheat Equip In Any Slot emptied the hero, the backpack and the stash when the hero loaded. (#72)
 - Fixed: an item with more gems than sockets (made in a save editor) stopped the game after loading. The extra gem now
   goes to the backpack. (#71)
@@ -306,6 +311,10 @@ Earlier releases: see [CHANGELOG.md](CHANGELOG.md).
    Your DLC stays installed (`data\dlc`).
 
 Later starts go straight into the game.
+
+**With RecompLauncher:** install Diablo III Recomp in [RecompLauncher](https://recomplauncher.com), choose the same files on
+its setup screen and press Play. Your files stay where they are. The launcher keeps the game's data in its own folder
+(`recompdata`), not in `data`: to bring heroes from a copy you already play, copy your `data\save` folder there.
 
 ## Updating to a new version
 Everything of yours (saves, settings, the unpacked game, DLC and voice packs) is in the `data` folder, so you keep

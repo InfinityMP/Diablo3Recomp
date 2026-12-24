@@ -92,9 +92,18 @@ static bool g_launcher;
 static bool read_at(FILE *f, uint64_t off, void *buf, size_t n) {
     return _fseeki64(f, (long long)off, SEEK_SET) == 0 && fread(buf, 1, n, f) == n;
 }
+// (an NSP without a ticket: the ID in its name, "[0100...]" or just the 16 digits, as services/misc.c does for dlc)
 static uint64_t tid_from_name(const wchar_t *p) {
     const wchar_t *s = wcsstr(p, L"[0100");
-    return s ? wcstoull(s + 1, NULL, 16) : 0;
+    if (s) return wcstoull(s + 1, NULL, 16);
+    const wchar_t *name = wcsrchr(p, L'\\');
+    for (s = name ? name + 1 : p; (s = wcsstr(s, L"0100")); s++) {
+        if (wcsspn(s, L"0123456789abcdefABCDEF") < 16) continue;
+        wchar_t hex[17];
+        wmemcpy(hex, s, 16), hex[16] = 0;
+        return wcstoull(hex, NULL, 16);
+    }
+    return 0;
 }
 static void add_nsp(const wchar_t *path) {
     if (g_nnsp >= 64) return;
@@ -245,7 +254,9 @@ static void build_progress(double f, const char *step) {
     }
 }
 
-// the DLC packs into dlc/ (only new ones; the player's own files are left where they are)
+#define AOC_DATA_MIN (8ull << 20)  // (an add-on with real data, a voice pack; the token packs are a few hundred KB)
+// the DLC packs into dlc/ (only new ones; the player's own files are left where they are). Under RecompLauncher not the
+// voice packs: only their unpacked data is used (unpack_aoc_data), and the launcher leaves the player's file in place.
 static int copy_dlc(void) {
     int n = 0;
     CreateDirectoryW(L"dlc", NULL);
@@ -253,12 +264,15 @@ static int copy_dlc(void) {
     GetFullPathNameW(L"dlc", MAX_PATH * 2, dlc_dir, NULL);
     for (int i = 0; i < g_nnsp; i++) {
         if ((g_nsp[i].tid & D3_AOC_MASK) != D3_AOC_TID || g_nsp[i].tid == D3_AOC_TID) continue;
+        if (g_launcher && g_nsp[i].prog_size >= AOC_DATA_MIN) continue;
         const wchar_t *name = wcsrchr(g_nsp[i].path, L'\\');
         name = name ? name + 1 : g_nsp[i].path;
         if (!_wcsnicmp(g_nsp[i].path, dlc_dir, wcslen(dlc_dir)) && g_nsp[i].path[wcslen(dlc_dir)] == L'\\') continue;
         wchar_t to[MAX_PATH * 2];
         _snwprintf(to, MAX_PATH * 2, L"%ls\\%ls", dlc_dir, name);
-        if (!exists_w(to) && CopyFileW(g_nsp[i].path, to, TRUE)) n++;
+        if (exists_w(to)) continue;
+        if (CopyFileW(g_nsp[i].path, to, TRUE)) n++;
+        else LOG("[d3setup] could not copy the DLC %016llx into dlc\\ (%lu)\n", (unsigned long long)g_nsp[i].tid, (unsigned long)GetLastError());
     }
     return n;
 }
@@ -317,7 +331,6 @@ bool d3_pcfonts_extract(const char *dir, char *why, size_t why_n);
 // one image, dlc\<add-on id>\romfs.bin, which fs.c serves when the game opens that add-on's data. Made from the copy
 // in dlc\ (the player's originals are moved aside after setup), so a pack put in the data folder later is done at the
 // next start. prod.keys: from the data folder, else from where setup moved it.
-#define AOC_DATA_MIN (8ull << 20)  // (the token packs are a few hundred KB)
 static void unpack_aoc_data(const wchar_t *up) {
     for (int i = 0; i < g_nnsp; i++) {
         Nsp *n = &g_nsp[i];
@@ -389,15 +402,18 @@ static bool prepare_args(void) {
         if (wcsncmp(a, L"--", 2) || !eq || !eq[1]) continue;
         char id[32];
         snprintf(id, sizeof id, "%.*ls", (int)(eq - a - 2), a + 2);
+        wchar_t file[MAX_PATH * 2];  // (the whole path with \\: what follows takes the file's name after the last one)
+        DWORD fl = GetFullPathNameW(eq + 1, MAX_PATH * 2, file, NULL);
+        if (!fl || fl >= MAX_PATH * 2) file[0] = 0;
         if (!strcmp(id, "prod-keys")) {
-            if (exists_w(eq + 1)) wcsncpy(g_keys, eq + 1, MAX_PATH * 2 - 1);
+            if (exists_w(file)) wcscpy(g_keys, file);
             else wrong("prod", "This prod.keys can't be read. Choose the prod.keys from your own Switch."), ok = false;
             continue;
         }
         bool game = !strcmp(id, "game"), upd = !strcmp(id, "update"), dlc = !strncmp(id, "dlc", 3);
         if (!game && !upd && !dlc) continue;
         int before = g_nnsp;
-        add_nsp(eq + 1);
+        add_nsp(file);
         uint64_t tid = g_nnsp > before ? g_nsp[before].tid : 0;
         if (game && tid != D3_BASE_TID)
             wrong(id, "This is not the Diablo III: Eternal Collection base game NSP."), ok = false;
