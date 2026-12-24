@@ -15,9 +15,9 @@ machine.
 **D3StudioRecomp_v*.zip** from the [Releases](https://github.com/retrogameworld/Diablo3Recomp/releases) page; details in
 [Save editor](#save-editor-d3-studio-recomp) below. Based on [D3StudioFork](https://github.com/god-jester/D3StudioFork) by jester.
 
-## This version (InfinityMP)
+## This version (Diablo3MP)
 
-This is [InfinityMP](https://github.com/InfinityMP)'s version of
+This is [Diablo3MP](https://github.com/anarqz/Diablo3MP)'s version of
 [retrogameworld/Diablo3Recomp](https://github.com/retrogameworld/Diablo3Recomp), with the same version numbers: a
 release of it has everything in the original's release of that number. What is different:
 

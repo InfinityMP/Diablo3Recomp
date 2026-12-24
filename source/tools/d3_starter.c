@@ -13,7 +13,7 @@
 // --prod-keys=<prod.keys> [--dlc1=<NSP> ...]` is its setup step: the same setup with no window, its progress as
 // "progress <0-1> <text>" lines on stdout, exit 0 once the game is ready (it isn't started), 1 when it can't be.
 //
-// (InfinityMP) Started by a launcher (RECOMPLAUNCHER=1), it shows no window: the launcher has a setup of its own. Then it starts the
+// (Diablo3MP) Started by a launcher (RECOMPLAUNCHER=1), it shows no window: the launcher has a setup of its own. Then it starts the
 // game, or ends with exit code 75 if the game has to be set up first.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>

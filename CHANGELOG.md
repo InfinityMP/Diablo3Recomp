@@ -2,10 +2,10 @@
 
 What changed in each release of Diablo III Recomp (Windows). The newest is at the top.
 
-## InfinityMP's version
+## Diablo3MP's version
 
-This fork has the same version numbers as the original, and every release of it has everything in the original's release
-of that number, plus:
+This fork, for [Diablo3MP](https://github.com/anarqz/Diablo3MP), has the same version numbers as the original, and
+every release of it has everything in the original's release of that number, plus:
 
 - **Mods** (`D3_MOD`, `runtime/mod_api.h`): a mod can answer the game's online services. Diablo3MP plays online with it.
   (Offered to the original: retrogameworld/Diablo3Recomp#74.)

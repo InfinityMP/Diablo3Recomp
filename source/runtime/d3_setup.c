@@ -588,7 +588,7 @@ int d3_setup_main(void) {
     return 0;
 }
 
-// (InfinityMP) Started by a starter or launcher that shows the setup itself (D3_SETUP_OUT): no message box of ours, the
+// (Diablo3MP) Started by a starter or launcher that shows the setup itself (D3_SETUP_OUT): no message box of ours, the
 // reason goes to it as a FAIL line instead (runtime/paths.c, runtime/platform/*.c).
 bool d3_setup_quiet(const char *why) {
     const char *e = getenv("D3_SETUP_OUT");
@@ -596,7 +596,7 @@ bool d3_setup_quiet(const char *why) {
     if (why) fail("%s", why);
     return true;
 }
-// (InfinityMP) --d3-check: is there nothing left for the setup to do? Quick, changes nothing. (exit code 0 / 3)
+// (Diablo3MP) --d3-check: is there nothing left for the setup to do? Quick, changes nothing. (exit code 0 / 3)
 bool d3_setup_ready(void) {
     return main_is_277("extracted/exefs/main") && romfs_complete() && gamelib_present("extracted");
 }
@@ -1079,7 +1079,7 @@ static int unpack_game(void) {
     return 0;
 }
 
-// (InfinityMP: d3_setup_quiet and d3_setup_ready, as on Windows above)
+// (Diablo3MP: d3_setup_quiet and d3_setup_ready, as on Windows above)
 bool d3_setup_quiet(const char *why) {
     const char *e = getenv("D3_SETUP_OUT");
     if (!e || !*e) return false;
