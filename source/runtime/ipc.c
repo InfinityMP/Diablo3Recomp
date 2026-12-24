@@ -4,6 +4,7 @@
 
 #include "hle.h"
 #include "ipc.h"
+#include "mod_api.h"
 
 #ifdef __APPLE__
 extern const ServiceDef __start_services[] __asm__("section$start$__DATA$__services");
@@ -77,7 +78,8 @@ SERVICE("sm:", sm_handler) {
         char name[9] = {0};
         memcpy(name, req->data, 8);
         if (!ipc_quiet(name)) LOG("[sm] GetService %s\n", name);
-        ipc_return_object(resp, service_lookup(name));
+        Service *mod = mod_find_service(name);  // (the player's mod first: runtime/mod_api.h)
+        ipc_return_object(resp, mod ? mod : service_lookup(name));
         break;
     }
     default:

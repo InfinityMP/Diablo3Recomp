@@ -11,6 +11,7 @@
 #include "settings.h"
 #include "hle.h"
 #include "kernel.h"
+#include "mod_api.h"
 #include "rando.h"
 
 const char *g_romfs_dir;
@@ -253,6 +254,7 @@ int main(int argc, char **argv) {
     rt_paths_init();  // the data root becomes the working directory (runtime/paths.h)
     for (int i = 1; i < argc; i++)  // Diablo III: the first-time setup from the player's NSPs (runtime/d3_setup.c)
         if (!strcmp(argv[i], "--d3-setup")) { extern int d3_setup_main(void); exit(d3_setup_main()); }
+    mod_load();  // D3_MOD (runtime/mod_api.h)
     for (bool title = !skip_launcher;;) {
         if (title && no_launcher) {
             fprintf(stderr, "[main] LARECOMP_NO_LAUNCHER is set: not showing the start screen - exiting\n");
