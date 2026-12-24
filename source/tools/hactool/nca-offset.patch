@@ -1,0 +1,126 @@
+diff --git a/extkeys.c b/extkeys.c
+index 67ee48a..9cffd22 100644
+--- a/extkeys.c
++++ b/extkeys.c
+@@ -76,7 +76,7 @@ static int get_kv(FILE *f, char **key, char **value) {
+         end = p;
+         *p = '\0';
+     } else {
+-        end = line + strlen(line) + 1;
++        end = line + strlen(line);  /* (+ 1 wrote past the end for a line longer than the buffer) */
+     }
+ 
+     p = line;
+diff --git a/main.c b/main.c
+index 07f53cb..17e8013 100644
+--- a/main.c
++++ b/main.c
+@@ -56,6 +56,8 @@ static void usage(void) {
+         "  --listromfs        List files in RomFS.\n"
+         "  --baseromfs        Set Base RomFS to use with update partitions.\n"
+         "  --basenca          Set Base NCA to use with update partitions.\n"
++        "  --ncaoffset        Where the NCA starts in the input file.\n"
++        "  --basencaoffset    Where the Base NCA starts in its file.\n"
+         "  --basefake         Use a fake Base RomFS with update partitions (all reads will return 0xCC).\n"
+         "  --onlyupdated      Ignore non-updated files in update partitions.\n"
+         "  --xcontenttype=    Only extract contents if the content type matches an expected one.\n"
+@@ -136,6 +138,8 @@ int main(int argc, char **argv) {
+     nca_ctx.tool_ctx->action = ACTION_INFO | ACTION_EXTRACT;
+     pki_initialize_keyset(&tool_ctx.settings.keyset, KEYSET_RETAIL);
+ 
++    uint64_t nca_start = 0, base_nca_start = 0;
++
+     while (1) {
+         int option_index;
+         int c;
+@@ -193,6 +197,8 @@ int main(int argc, char **argv) {
+             {"xcontenttype", 1, NULL, 42},
+             {"appendsectypes", 0, NULL, 43},
+             {"suppresskeys", 0, NULL, 44},
++            {"ncaoffset", 1, NULL, 45},
++            {"basencaoffset", 1, NULL, 46},
+             {NULL, 0, NULL, 0},
+         };
+ 
+@@ -438,12 +444,22 @@ int main(int argc, char **argv) {
+             case 44:
+                 nca_ctx.tool_ctx->settings.suppress_keydata_output = 1;
+                 break;
++            case 45:
++                nca_start = strtoull(optarg, NULL, 0);
++                break;
++            case 46:
++                base_nca_start = strtoull(optarg, NULL, 0);
++                break;
+             default:
+                 usage();
+                 return EXIT_FAILURE;
+         }
+     }
+ 
++    if (base_nca_start && nca_ctx.tool_ctx->base_file_type == BASEFILE_NCA) {
++        set_file_start(nca_ctx.tool_ctx->base_file, base_nca_start);
++    }
++
+     /* Try to populate default keyfile. */
+     FILE *keyfile = NULL;
+     if (keypath.valid == VALIDITY_VALID) {
+@@ -511,6 +527,9 @@ int main(int argc, char **argv) {
+         fprintf(stderr, "unable to open %s: %s\n", input_name, strerror(errno));
+         return EXIT_FAILURE;
+     }
++    if (nca_start && tool_ctx.file != NULL) {
++        set_file_start(tool_ctx.file, nca_start);
++    }
+ 
+     switch (tool_ctx.file_type) {
+         case FILETYPE_NCA: {
+diff --git a/utils.c b/utils.c
+index 3d40bbb..c1bb729 100644
+--- a/utils.c
++++ b/utils.c
+@@ -298,3 +298,24 @@ FILE *open_key_file(const char *prefix) {
+ 
+     return keyfile;
+ }
++
++static struct { FILE *file; uint64_t start; } file_starts[2];
++
++void set_file_start(FILE *f, uint64_t start) {
++    for (int i = 0; i < 2; i++) {
++        if (file_starts[i].file == NULL || file_starts[i].file == f) {
++            file_starts[i].file = f;
++            file_starts[i].start = start;
++            return;
++        }
++    }
++}
++
++int seek_from_start(FILE *f, int64_t off, int whence) {
++    for (int i = 0; i < 2 && whence == SEEK_SET; i++) {
++        if (file_starts[i].file == f && f != NULL) {
++            off += file_starts[i].start;
++        }
++    }
++    return seek_in_file(f, off, whence);
++}
+diff --git a/utils.h b/utils.h
+index 3567d07..75e1ab6 100644
+--- a/utils.h
++++ b/utils.h
+@@ -62,6 +62,15 @@ inline int fseeko64(FILE *__stream, long long __off, int __whence)
+     #define fseeko64 fseek
+ #endif
+ 
++/* A content archive may sit inside another file (an NSP): where it starts there. Every seek in that file counts from it. */
++static inline int seek_in_file(FILE *f, int64_t off, int whence) {
++    return fseeko64(f, off, whence);
++}
++void set_file_start(FILE *f, uint64_t start);
++int seek_from_start(FILE *f, int64_t off, int whence);
++#undef fseeko64
++#define fseeko64 seek_from_start
++
+ static inline uint64_t media_to_real(uint64_t media) {
+     return MEDIA_SIZE * media;
+ }
