@@ -8,9 +8,9 @@ This fork, for [Diablo3MP](https://github.com/anarqz/Diablo3MP), has the same ve
 every release of it has everything in the original's release of that number, plus:
 
 - **Mods** (`D3_MOD`, `runtime/mod_api.h`): a mod can answer the game's online services. Diablo3MP plays online with it.
-  (Offered to the original: retrogameworld/Diablo3Recomp#74.)
+  (Offered to the original in retrogameworld/Diablo3Recomp#74; it stays without online play.)
 - **Native Linux**: the setup runs on Linux too, and each release has a Linux zip with its starter. (Offered to the
-  original: retrogameworld/Diablo3Recomp#75.)
+  original in retrogameworld/Diablo3Recomp#75; its releases stay Windows only.)
 - **For a mod's starter or launcher:** `--d3-check` (is the game ready to start? exit code 0 / 3); started with
   `RECOMPLAUNCHER=1` the starter shows no window, and ends with exit code 75 if the game has to be set up first;
   "Restart Now" in the settings leaves the restart to that starter (`D3_RESTART_EXIT`); the player's name from it

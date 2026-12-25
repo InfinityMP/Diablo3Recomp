@@ -22,11 +22,13 @@ This is [Diablo3MP](https://github.com/anarqz/Diablo3MP)'s version of
 release of it has everything in the original's release of that number. What is different:
 
 - **Native Linux** (x86-64, glibc 2.35 or newer, Vulkan 1.3) besides Windows, both from the same source. Played on a
-  Steam Deck. Offered to the original in
-  [retrogameworld/Diablo3Recomp#75](https://github.com/retrogameworld/Diablo3Recomp/pull/75).
+  Steam Deck. (Offered to the original in
+  [retrogameworld/Diablo3Recomp#75](https://github.com/retrogameworld/Diablo3Recomp/pull/75); its releases stay
+  Windows only.)
 - **Mods**: the game loads a library named in `D3_MOD` (`source/runtime/mod_api.h`).
-  [Diablo3MP](https://github.com/anarqz/Diablo3MP), online play, uses it. Offered to the original in
-  [retrogameworld/Diablo3Recomp#74](https://github.com/retrogameworld/Diablo3Recomp/pull/74).
+  [Diablo3MP](https://github.com/anarqz/Diablo3MP), online play, uses it. (Offered to the original in
+  [retrogameworld/Diablo3Recomp#74](https://github.com/retrogameworld/Diablo3Recomp/pull/74); it stays with couch
+  co-op and LAN play, without online play.)
 - **Launchers and mod starters**: `--d3-check`, a windowless start (`RECOMPLAUNCHER=1`), "Restart Now" left to the
   starter (`D3_RESTART_EXIT`) and the player's name from it (`D3_PLAYER_NAME`). See the top of
   [CHANGELOG.md](CHANGELOG.md).
